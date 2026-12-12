@@ -525,6 +525,7 @@ function storeGet(k) { try { return window.localStorage.getItem(k); } catch (e) 
 function storeSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 function storeDel(k) { try { window.localStorage.removeItem(k); } catch (e) { } }
 function packBits(u8) { const out = new Uint8Array(Math.ceil(u8.length / 8)); for (let i = 0; i < u8.length; i++) if (u8[i]) out[i >> 3] |= 1 << (i & 7); let s = ''; for (let i = 0; i < out.length; i++) s += String.fromCharCode(out[i]); return btoa(s); }
+function hellBitsFit(b64, n) { if (!b64 || typeof b64 !== 'string') return false; try { return atob(b64).length === Math.ceil(n / 8); } catch (e) { return false; } }
 function unpackBits(b64, n) { const u = new Uint8Array(n); try { const s = atob(b64); for (let i = 0; i < n; i++) { if (s.charCodeAt(i >> 3) & (1 << (i & 7))) u[i] = 1; } } catch (e) { } return u; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -855,11 +856,13 @@ const HELL_BIOMES = [
   { id: 'cinder', name: 'Ash Flats', icon: '🔥', ground: T.HGROUND, alt: T.HASH, lava: 0.22, wall: 0.69, objs: [[O.HTREE, 0.022], [O.HSPIRE, 0.012], [O.HSKULLS, 0.008], [O.HCRYST, 0.004]], spawn: [['demon', 0.3], ['himp', 0.28], ['hound', 0.27], ['flamer', 0.15]], amb: 'ash' },
   { id: 'magma', name: 'Magma Sea', icon: '🌋', ground: T.HOBS, alt: T.HCRACK, lava: 0.4, wall: 0.72, objs: [[O.HSPIRE, 0.02], [O.HVENT, 0.012], [O.HCRYST, 0.01]], spawn: [['flamer', 0.34], ['serpent', 0.22], ['himp', 0.22], ['demon', 0.22]], amb: 'ember' },
   { id: 'bones', name: 'Bone Valley', icon: '💀', ground: T.HBRIM, alt: T.HGROUND, lava: 0.16, wall: 0.68, objs: [[O.HBONES, 0.016], [O.HSKULLS, 0.016], [O.HTREE, 0.01], [O.HSPIRE, 0.008]], spawn: [['reaper', 0.3], ['hknight', 0.3], ['demon', 0.22], ['himp', 0.18]], amb: 'ash' },
+  { id: 'lost', name: 'The Land of the Lost Souls', icon: '👻', ground: T.HASH, alt: T.HGROUND, lava: 0.1, wall: 0.62, objs: [[O.BURNT, 0.03], [O.HSKULLS, 0.01], [O.HBONES, 0.008]], spawn: [['fspirit', 0.3], ['hzombie', 0.28], ['godgoblin', 0.24], ['himp', 0.18]], amb: 'ash' },
 ];
+const LOST_BIOME = 3;
 // ore weights inside Hell's rock walls: szen, arany, gyemant, rubin, obszidian, mitril
 const HELL_ORES = [['szen', 10], ['arany', 18], ['gyemant', 14], ['rubin', 20], ['obszidian', 28], ['mitril', 10]];
 const DIMENSIONS = {
-  hell: { id: 'hell', name: 'Hell', size: 150, theme: 10, biomes: HELL_BIOMES, safeR: 10, maxEnemies: 16, cv: { id: 'hell', kind: 'hell', tx: 0, ty: 0, biome: BIO.VOLCANO, theme: 10, boss: null, lvl: 10, name: 'Hell' } },
+  hell: { id: 'hell', name: 'Hell', size: 300, theme: 10, biomes: HELL_BIOMES, safeR: 10, maxEnemies: 16, cv: { id: 'hell', kind: 'hell', tx: 0, ty: 0, biome: BIO.VOLCANO, theme: 10, boss: null, lvl: 10, name: 'Hell' } },
 };
 
 // ---- Hell enemies: tougher than anything in the Overworld ----
@@ -940,7 +943,7 @@ const ANGEL_LINES = [
   'Fire Powder and Hellrock grow deep in the hell caves. Fire Titanium, if you find any, is only in the deepest tunnels.',
   'Kharon, the Soul Merchant, wanders Hell all day. He trades ore for the souls of demons you defeat.',
   'Our Craftsman forges the finest weapons from hell ore — free, if you bring the materials!',
-  'On the platform where you arrived, a few steps east, a glowing soul gate opens onto the Land of the Lost Souls. It is marked on your map. God Goblins there will carry you over the lava.',
+  'Somewhere in Hell is the Land of the Lost Souls. Fire spirits and hell zombies rise there, and God Goblins will carry you over the lava if you press R.',
 ];
 const SOUL_LINES = [
   'Souls... every demon you fell could be mine. Yours, I mean. Then mine. Hehe.',
@@ -2820,13 +2823,13 @@ function caveFlood(m, sx, sy) {
 }
 function genCave(cv, worldSeed) {
   const rng = mulberry32((worldSeed ^ hashStr(cv.id)) >>> 0);
-  const special = cv.kind === 'temple' || cv.kind === 'dungeon' || cv.kind === 'hell' || cv.kind === 'lost';
-  const m = cv.kind === 'lost' ? genLostLayout(cv, rng) : cv.kind === 'hell' ? genHellLayout(cv, rng) : cv.kind === 'temple' ? genTempleLayout(cv, rng) : cv.kind === 'dungeon' ? genDungeonLayout(cv, rng) : cv.boss ? genBossLayout(cv, rng) : genCaveLayout(cv, rng);
+  const special = cv.kind === 'temple' || cv.kind === 'dungeon' || cv.kind === 'hell';
+  const m = cv.kind === 'hell' ? genHellLayout(cv, rng) : cv.kind === 'temple' ? genTempleLayout(cv, rng) : cv.kind === 'dungeon' ? genDungeonLayout(cv, rng) : cv.boss ? genBossLayout(cv, rng) : genCaveLayout(cv, rng);
   const { w, h } = m; const idx = (x, y) => y * w + x; const b = cv.biome;
   m.kind = 'cave'; m.cave = cv; m.biome = b; m.theme = special ? cv.theme : b; m.dmg = new Map(); m.wk = new Uint8Array(w * h); m.art = getCaveArt(m.theme); m.explored = new Uint8Array(w * h);
   // bedrock border
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < 2 || y < 2 || x > w - 3 || y > h - 3) { m.ground[idx(x, y)] = T.BEDROCK; m.obj[idx(x, y)] = 0; }
-  if (cv.kind !== 'hell' && cv.kind !== 'lost') m.ground[idx(m.ent.x, m.ent.y)] = T.CSTAIRS;
+  if (cv.kind !== 'hell') m.ground[idx(m.ent.x, m.ent.y)] = T.CSTAIRS;
   let dist = caveFlood(m, m.ent.x, m.ent.y); let maxD = 1; for (let i = 0; i < dist.length; i++) if (dist[i] > maxD) maxD = dist[i];
   // pools (lava / water) that never cut the cave in two
   if (!cv.boss && !special) {
@@ -2864,8 +2867,7 @@ function genCave(cv, worldSeed) {
   m.dist = dist; m.maxD = maxD;
   // apply saved changes
   const diff = Game.caveDiff[cv.id];
-  if (diff) { for (const i of diff.m || []) { m.ground[i] = m.hell ? hellFloorAt(m, i) : T.CFLOOR; m.ore[i] = 0; if (m.obj[i] === O.WTORCH) m.obj[i] = 0; } for (const i of diff.t || []) { if (!SOLID_G[m.ground[i]]) m.obj[i] = O.PTORCH; } }
-  if (cv.kind === 'hell') ensureLostGate(m);
+  if (diff && !(cv.kind === 'hell' && Game.skipHellDiff)) { for (const i of diff.m || []) { if (i < 0 || i >= w * h) continue; m.ground[i] = m.hell ? hellFloorAt(m, i) : T.CFLOOR; m.ore[i] = 0; if (m.obj[i] === O.WTORCH) m.obj[i] = 0; } for (const i of diff.t || []) { if (i < 0 || i >= w * h) continue; if (!SOLID_G[m.ground[i]]) m.obj[i] = O.PTORCH; } }
   computeWK(m);
   // minimap image
   const c = mkCanvas(w, h), g = c.getContext('2d'); m.img = c; redrawCaveMini(m, 0, 0, w - 1, h - 1);
@@ -2875,7 +2877,8 @@ function redrawCaveMini(m, x0, y0, x1, y1) {
   const g = m.img.getContext('2d'); const th = CAVE_THEME[m.theme !== undefined ? m.theme : m.biome];
   for (let y = Math.max(0, y0); y <= Math.min(m.h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) {
     const i = y * m.w + x, gr = m.ground[i];
-    g.fillStyle = HELL_MAPCOL[gr] ? HELL_MAPCOL[gr] : gr === T.CSTAIRS ? '#f8e070' : gr === T.HLAVA ? '#ff5a1a' : gr === T.HBRIDGE ? '#8a6a5a' : gr === T.HCRACK ? '#a84a2a' : gr === T.HOBS ? '#3a2a44' : gr === T.TSPIKE ? '#c86a5a' : gr === T.CWALL && m.cave && m.cave.kind === 'temple' && m.wk[i] !== 3 ? '#8a7a6a' : gr === T.CLAVA ? '#ff5a1a' : gr === T.CWATER ? '#2a5a8a' : gr === T.ORE && m.wk[i] !== 3 ? ORES[m.ore[i]].c[1] : CAVE_WALL[gr] ? (m.wk[i] === 3 ? '#0b0a10' : '#2a2632') : th.map;
+    const lostFloor = m.hell && m.hb && m.hb[i] === LOST_BIOME && HELL_FLOOR[gr] && gr !== T.HLAVA && gr !== T.HBRIDGE;
+    g.fillStyle = lostFloor ? '#6e4aa8' : HELL_MAPCOL[gr] ? HELL_MAPCOL[gr] : gr === T.CSTAIRS ? '#f8e070' : gr === T.HLAVA ? '#ff5a1a' : gr === T.HBRIDGE ? '#8a6a5a' : gr === T.HCRACK ? '#a84a2a' : gr === T.HOBS ? '#3a2a44' : gr === T.TSPIKE ? '#c86a5a' : gr === T.CWALL && m.cave && m.cave.kind === 'temple' && m.wk[i] !== 3 ? '#8a7a6a' : gr === T.CLAVA ? '#ff5a1a' : gr === T.CWATER ? '#2a5a8a' : gr === T.ORE && m.wk[i] !== 3 ? ORES[m.ore[i]].c[1] : CAVE_WALL[gr] ? (m.wk[i] === 3 ? '#0b0a10' : '#2a2632') : th.map;
     g.fillRect(x, y, 1, 1);
   }
 }
@@ -3197,8 +3200,11 @@ function genHellLayout(cv, rng) {
   const seed = (rng() * 1e9) | 0;
   const m = { w, h, ground: new Uint8Array(N).fill(T.HGROUND), obj: new Uint8Array(N), hb: new Uint8Array(N), flow: new Int8Array(N), chests: [], spawns: [], hell: true, ore: new Uint8Array(N) };
   // ---- biome regions ----
-  const regions = []; const G3 = 3; const pool = shuffle([0, 1, 2, 0, 1, 2, 0, 1, 2], rng);
-  for (let gy = 0; gy < G3; gy++) for (let gx = 0; gx < G3; gx++) regions.push({ x: (gx + 0.2 + rng() * 0.6) * w / G3, y: (gy + 0.2 + rng() * 0.6) * h / G3, b: pool[gy * G3 + gx] });
+  const regions = []; const G = 4; const pool = [];
+  for (let i = 0; i < G * G - 2; i++) pool.push(i % 3);
+  pool.push(LOST_BIOME, LOST_BIOME);
+  shuffle(pool, rng);
+  for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) regions.push({ x: (gx + 0.25 + rng() * 0.5) * w / G, y: (gy + 0.25 + rng() * 0.5) * h / G, b: pool[gy * G + gx] });
   let home = regions[0], hd = 1e9; for (const r of regions) { const d = Math.hypot(r.x - w / 2, r.y - h / 2); if (d < hd) { hd = d; home = r; } }
   if (home.b !== 0) { const sw = regions.find(r => r.b === 0 && r !== home); if (sw) sw.b = home.b; home.b = 0; }
   m.regions = regions;
@@ -3215,7 +3221,7 @@ function genHellLayout(cv, rng) {
   const nRiv = 4 + (rng() < 0.5 ? 1 : 0);
   for (let k = 0; k < nRiv; k++) {
     let x = rint(rng, 10, w - 11), y = rint(rng, 10, h - 11); const tx = rint(rng, 10, w - 11), ty = rint(rng, 10, h - 11);
-    for (let s = 0; s < 400 && (Math.abs(x - tx) + Math.abs(y - ty) > 1); s++) {
+    for (let s = 0; s < 800 && (Math.abs(x - tx) + Math.abs(y - ty) > 1); s++) {
       let dir; const dx = tx - x, dy = ty - y; if (rng() < 0.25) dir = rint(rng, 0, 3); else dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
       const [ox, oy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][dir];
       for (let q = 0; q < 2; q++) { const xx = x + (oy ? q : 0), yy = y + (ox ? q : 0); if (inB(xx, yy)) { const i = idx(xx, yy); m.ground[i] = T.HLAVA; m.flow[i] = dir + 1; } }
@@ -3234,6 +3240,18 @@ function genHellLayout(cv, rng) {
     const reach = caveFlood(m, ax, ay); const seen = new Uint8Array(N); let best = null, bn = 0;
     for (let i = 0; i < N; i++) { if (seen[i] || reach[i] >= 0 || !HELL_FLOOR[m.ground[i]]) continue; const st = [i]; seen[i] = 1; let n = 0; while (st.length) { const j = st.pop(); n++; for (const k of [j - 1, j + 1, j - w, j + w]) { if (k < 0 || k >= N || seen[k] || !HELL_FLOOR[m.ground[k]]) continue; seen[k] = 1; st.push(k); } } if (n > bn) { bn = n; best = i; } }
     if (!best || bn < 40) break; carve(best % w, (best / w) | 0);
+  }
+  // The Land of the Lost Souls is one of the seeded regions. If lava or cliffs cut it off, bridge the nearest floor back to the arrival platform.
+  {
+    const lostInfo = (reach) => { let any = 0, best = -1, bd = 1e9; for (let i = 0; i < N; i++) { if (m.hb[i] !== LOST_BIOME || !HELL_FLOOR[m.ground[i]]) continue; any++; if (reach[i] >= 0) return { ok: true, any, best: i }; const d = Math.hypot((i % w) - ax, ((i / w) | 0) - ay); if (d < bd) { bd = d; best = i; } } return { ok: false, any, best }; };
+    let info = lostInfo(caveFlood(m, ax, ay));
+    if (!info.any) {
+      const reg = regions.find(r => r.b === LOST_BIOME) || { x: ax + 40, y: ay };
+      const cx = clamp(Math.round(reg.x), 10, w - 11), cy = clamp(Math.round(reg.y), 10, h - 11);
+      for (let y = cy - 8; y <= cy + 8; y++) for (let x = cx - 8; x <= cx + 8; x++) { if (!inB(x, y) || Math.hypot(x - cx, y - cy) > 7) continue; const i = idx(x, y); m.ground[i] = T.HGROUND; m.hb[i] = LOST_BIOME; m.flow[i] = 0; m.obj[i] = 0; }
+      info = lostInfo(caveFlood(m, ax, ay));
+    }
+    if (!info.ok && info.best >= 0) carve(info.best % w, (info.best / w) | 0);
   }
   // ---- rocks, trees, bones, vents, crystals per biome ----
   for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) {
@@ -3255,38 +3273,38 @@ function genHellLayout(cv, rng) {
     m.obj[i] = O.CHEST; m.chests.push({ x, y, i: m.chests.length, big: rng() < 0.3 }); const bi = idx(x + 1, y - 1); if (HELL_FLOOR[m.ground[bi]] && !m.obj[bi]) m.obj[bi] = O.HFIRE; const si = idx(x - 1, y + 1); if (HELL_FLOOR[m.ground[si]] && !m.obj[si]) m.obj[si] = O.HSKULLS;
   }
   genHellExtras(m, seed);
+  sealLostBiome(m);
   return m;
 }
 const hellBiomeAt = (m, x, y) => m.hb ? m.hb[clamp(Math.floor(y / 16), 0, m.h - 1) * m.w + clamp(Math.floor(x / 16), 0, m.w - 1)] : 0;
 
-// The soul gate is not stored in the save. Hell is rebuilt from the world seed, so this
-// stamps it on every visit, including saves made before the gate existed. It always sits
-// on the arrival platform, five tiles east of the return portal, and never inside a cave,
-// the village, or the arena.
-function ensureLostGate(m) {
-  if (!m || !m.hell || m.lost || !m.ent) return;
-  const w = m.w, h = m.h, idx = (x, y) => y * w + x;
-  const ax = m.ent.x, ay = m.ent.y;
-  const gx = clamp(ax + 5, 4, w - 5), gy = clamp(ay, 4, h - 5);
-  for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) {
-    if (x < 3 || y < 3 || x >= w - 3 || y >= h - 3) continue;
-    if (Math.hypot(x - gx, y - gy) > 1.7) continue;
-    const i = idx(x, y);
-    m.ground[i] = T.HOBS; if (m.obj) m.obj[i] = 0; if (m.ore) m.ore[i] = 0; if (m.flow) m.flow[i] = 0;
-    if (m.zone) m.zone[i] = 0;
-  }
-  if (m.houses) m.houses = m.houses.filter(H => !(gx + 2 >= H.x && gx - 2 < H.x + (H.w || 1) && gy + 2 >= H.y && gy - 2 < H.y + (H.h || 1)));
-  m.lostGate = { x: gx, y: gy };
-  const reach = caveFlood(m, ax, ay);
-  if (reach[idx(gx, gy)] < 0) {
-    let x = gx, y = gy;
-    for (let s = 0; s < 48 && (x !== ax || y !== ay); s++) {
-      if (Math.abs(ax - x) >= Math.abs(ay - y)) x += Math.sign(ax - x); else y += Math.sign(ay - y);
-      const i = idx(x, y);
-      if (!HELL_FLOOR[m.ground[i]] || SOLID_G[m.ground[i]]) {
-        m.ground[i] = T.HGROUND; if (m.obj) m.obj[i] = 0; if (m.ore) m.ore[i] = 0; if (m.flow) m.flow[i] = 0; if (m.zone) m.zone[i] = 0;
-      } else if (m.obj && SOLID_O[m.obj[i]]) m.obj[i] = 0;
+// After villages, caves and the arena are stamped, make sure Lost Souls floor is still
+// reachable from the arrival platform on foot (lava and solid objects do not count).
+function sealLostBiome(m) {
+  if (!m || !m.ent || !m.hb) return;
+  const w = m.w, h = m.h, N = w * h, idx = (x, y) => y * w + x, ax = m.ent.x, ay = m.ent.y;
+  const open = (reach) => { for (let i = 0; i < N; i++) if (m.hb[i] === LOST_BIOME && HELL_FLOOR[m.ground[i]] && reach[i] >= 0 && !(m.obj && SOLID_O[m.obj[i]])) return i; return -1; };
+  let reach = caveFlood(m, ax, ay);
+  if (open(reach) < 0) {
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < N; i++) if (m.hb[i] === LOST_BIOME && HELL_FLOOR[m.ground[i]]) { const d = Math.hypot((i % w) - ax, ((i / w) | 0) - ay); if (d < bd) { bd = d; best = i; } }
+    if (best >= 0) {
+      let x = best % w, y = (best / w) | 0;
+      for (let s = 0; s < w + h && (x !== ax || y !== ay); s++) {
+        const i = idx(x, y);
+        if (!HELL_FLOOR[m.ground[i]] || SOLID_G[m.ground[i]]) { m.ground[i] = m.ground[i] === T.HLAVA ? T.HBRIDGE : T.HGROUND; if (m.flow) m.flow[i] = 0; }
+        if (m.obj && SOLID_O[m.obj[i]]) m.obj[i] = 0;
+        if (m.zone && m.zone[i] >= 10) m.zone[i] = 0;
+        if (Math.abs(ax - x) >= Math.abs(ay - y)) x += Math.sign(ax - x); else y += Math.sign(ay - y);
+      }
+      reach = caveFlood(m, ax, ay);
     }
+  }
+  m.lostSpots = [];
+  for (let y = 8; y < h - 8 && m.lostSpots.length < 12; y += 10) for (let x = 8; x < w - 8 && m.lostSpots.length < 12; x += 10) {
+    const i = idx(x, y);
+    if (m.hb[i] !== LOST_BIOME || reach[i] < 0 || !HELL_FLOOR[m.ground[i]] || (m.obj && SOLID_O[m.obj[i]])) continue;
+    m.lostSpots.push({ x, y, d: reach[i] });
   }
 }
 
@@ -3407,7 +3425,6 @@ function genHellExtras(m, seed) {
   // a paved road from the arrival platform to the nearest village gate
   { const fl = caveFlood(m, ax, ay); let g0 = null, gd = 1e9; for (const [dx, dy] of D4) { const x = vx + dx * 15, y = vy + dy * 15, d = fl[idx(x, y)]; if (d >= 0 && d < gd) { gd = d; g0 = { x, y }; } }
     if (g0) { let x = g0.x, y = g0.y; for (let s = 0; s < 400; s++) { const i = idx(x, y); if (Math.hypot(x - ax, y - ay) < 7) break; if (m.ground[i] !== T.HBRIDGE && m.zone[i] === 0) { if (m.obj[i] !== O.CHEST) { m.ground[i] = T.HPATH; m.obj[i] = 0; } } let nb = -1, nd = fl[i]; for (const [dx, dy] of D4) { const j = idx(x + dx, y + dy); if (fl[j] >= 0 && fl[j] < nd) { nd = fl[j]; nb = j; } } if (nb < 0) break; x = nb % w; y = (nb / w) | 0; } } }
-  ensureLostGate(m);
   return m;
 }
 // which special place a world position is in: 0 open Hell, 1 village, 2 arena, >=10 Hell cave (10 + index)
@@ -3461,7 +3478,7 @@ const toolName = (k, t) => GEAR[k][t].n;
 const needToolName = (k, hard) => { const list = k === 'axe' ? AXES : PICKS; const t = list.find(x => x.pow >= hard); return t ? t.n : list[list.length - 1].n; };
 
 function updatePlayer(dt) {
-  const p = Game.p, m = curMap(); p.lavaOk = !!Game.specials.csizma || !!p.ride || inHell() || (inLost() && pFireproof());
+  const p = Game.p, m = curMap(); p.lavaOk = !!Game.specials.csizma || !!p.ride || inHell();
   let mx = 0, my = 0;
   if (Input.is('left')) mx -= 1; if (Input.is('right')) mx += 1; if (Input.is('up')) my -= 1; if (Input.is('down')) my += 1;
   if (Input.joy.active && (Input.joy.x || Input.joy.y)) { mx = Input.joy.x; my = Input.joy.y; }
@@ -3618,7 +3635,6 @@ function playerDie() { if (Game.tutorial) { const p = Game.p; p.hp = pMaxHp(p); 
 function respawn() {
   const p = Game.p; const lost = Math.floor(p.gold * 0.2); p.gold -= lost; p.hp = pMaxHp(p); p.inv = 1.5;
   transition(() => {
-    if (inLost()) { const C = Game.cave, p2 = Game.p; p2.ride = false; p2.hp = Math.max(1, Math.round(pMaxHp(p2) * 0.5)); p2.x = C.ent.x * 16 + 8; p2.y = (C.ent.y + 1) * 16 + 10; snapCam(); Game.state = 'play'; UI.toast('You woke at the soul gate.', 'warn'); saveGame(); return; }
     if (inHell()) { hellRespawn(); Game.state = 'play'; UI.toast('You woke at the hell gate.' + (lost ? ' You lost ' + lost + ' gold.' : ''), 'warn'); saveGame(); return; }
     Game.mode = 'over'; Game.cave = null; Game.boss = null; Game.portal = null; Game.enemies = []; Game.shots = []; Game.hazards = []; Game.raid = null; Game.nextRaid = Game.time + 240; for (const k in structRun) structRun[k].active = false;
     const v = villageById(Game.lastVillage) || Game.world.start; p.x = v.cx * 16 + 8; p.y = (v.cy + 3) * 16 + 10; snapCam();
@@ -4034,9 +4050,8 @@ function findInteract() {
     for (const cv of Game.world.caves) { const d = Math.hypot(cv.tx * 16 + 8 - p.x, (cv.ty + 1) * 16 + 4 - p.y); if (d < 30) { const locked = cv.kind === 'dungeon' && !Game.unlocked[cv.id]; c(d, { kind: locked ? 'gate' : 'enter', cv, ref: cv, label: locked ? ((Game.inv.foldmag || 0) > 0 ? 'Insert Earth Core' : 'Sealed gate') : 'Enter: ' + cv.name }); } }
     for (const ch of Game.world.chests) { if (Game.opened['ow:' + ch.i]) continue; const d = Math.hypot(ch.x * 16 + 8 - p.x, ch.y * 16 + 14 - p.y); if (d < 26) c(d, { kind: 'chest', ch, ref: ch, label: 'Open chest' }); }
   } else {
-    const C = Game.cave; const sd = Math.hypot(C.ent.x * 16 + 8 - p.x, C.ent.y * 16 + 10 - p.y); if (sd < 22) c(sd, { kind: 'exit', ref: 'exit', label: C.cave.kind === 'hell' ? 'Back to the surface (portal)' : C.cave.kind === 'lost' ? 'Return to Hell (portal)' : C.cave.kind ? 'Exit' : 'Climb out of the cave' });
-    if (C.lostGate) { const gd = Math.hypot(C.lostGate.x * 16 + 8 - p.x, C.lostGate.y * 16 + 8 - p.y); if (gd < 30) c(gd, { kind: 'lostportal', ref: 'lost', label: 'Enter: The Land of the Lost Souls' }); }
-    if (inLost()) { for (const n of C.hnpcs || []) { const dn = Math.hypot(n.x - p.x, n.y - p.y); if (dn < 40) c(dn, { kind: 'hnpc', npc: n, ref: n, label: 'Talk: ' + n.name + ' (Soul Merchant)' }); } if (!p.ride) { for (const e of Game.enemies) { if (e.type !== 'godgoblin' || e.dead) continue; const md = Math.hypot(e.x - p.x, e.y - p.y); if (md < 28) c(md, { kind: 'mount', ref: e, label: 'Mount God Goblin (R)' }); } } }
+    const C = Game.cave; const sd = Math.hypot(C.ent.x * 16 + 8 - p.x, C.ent.y * 16 + 10 - p.y); if (sd < 22) c(sd, { kind: 'exit', ref: 'exit', label: C.cave.kind === 'hell' ? 'Back to the surface (portal)' : C.cave.kind ? 'Exit' : 'Climb out of the cave' });
+    if (inHell() && !p.ride) { for (const e of Game.enemies) { if (e.type !== 'godgoblin' || e.dead) continue; const md = Math.hypot(e.x - p.x, e.y - p.y); if (md < 28) c(md, { kind: 'mount', ref: e, label: 'Mount God Goblin (R)' }); } }
     if (C.altar) { const d = Math.hypot(C.altar.x * 16 + 8 - p.x, C.altar.y * 16 + 22 - p.y); const cv = C.cave; if (d < 28 && ((cv.core && !Game.coreTaken[cv.id]) || (!cv.core && !Game.opened[cv.id + ':altar']))) c(d, { kind: 'altar', ref: 'altar', label: cv.core ? 'Take the Earth Core' : 'Take the gold idol' }); }
     for (const ch of C.chests) { if (Game.opened[C.cave.id + ':' + ch.i]) continue; const d = Math.hypot(ch.x * 16 + 8 - p.x, ch.y * 16 + 14 - p.y); if (d < 26) c(d, { kind: 'chest', ch, ref: ch, label: 'Open chest' }); }
     if (C.hell) hellPlusInteract(C, p, c);
@@ -4047,7 +4062,7 @@ function findInteract() {
 }
 function doInteract(it) {
   Game.p.goto = null;
-  if (it.kind === 'npc') talkTo(it.npc); else if (it.kind === 'gate') tryUnlock(it.cv); else if (it.kind === 'altar') takeAltar(); else if (it.kind === 'hellportal') askEnterHell(); else if (it.kind === 'lostportal') enterLost(); else if (it.kind === 'mount') toggleMount(); else if (it.kind === 'enter') enterCave(it.cv); else if (it.kind === 'exit') exitCave(); else if (it.kind === 'chest') openChest(it.ch); else if (it.kind === 'torch') pickupTorch(it.i); else if (it.kind === 'hnpc') hellTalk(it.npc); else if (it.kind === 'throne') askSatanRematch();
+  if (it.kind === 'npc') talkTo(it.npc); else if (it.kind === 'gate') tryUnlock(it.cv); else if (it.kind === 'altar') takeAltar(); else if (it.kind === 'hellportal') askEnterHell(); else if (it.kind === 'mount') toggleMount(); else if (it.kind === 'enter') enterCave(it.cv); else if (it.kind === 'exit') exitCave(); else if (it.kind === 'chest') openChest(it.ch); else if (it.kind === 'torch') pickupTorch(it.i); else if (it.kind === 'hnpc') hellTalk(it.npc); else if (it.kind === 'throne') askSatanRematch();
 }
 // tap/click on the world: talk / enter / open (walks there first if needed)
 function tapWorld(sx, sy) {
@@ -4113,7 +4128,6 @@ function enterCave(cv) {
   });
 }
 function exitCave() {
-  if (inLost()) { leaveLost(); return; }
   SFX.play('door');
   transition(() => { const p = Game.p; Game.mode = 'over'; Game.cave = null; Game.boss = null; Game.portal = null; Game.hazards = []; Game.golemAwake = false; for (const k in structRun) structRun[k].active = false; Game.enemies = []; Game.shots = []; Game.pickups = []; p.x = Game.overPos.x; p.y = Game.overPos.y; p.dir = 'down'; p.goto = null; snapCam(); UI.hideBoss(); Game.state = 'play'; Game.curBiome = -1; saveGame(); });
 }
@@ -4141,7 +4155,7 @@ function spawnTick(dt) {
       break;
     }
   } else {
-    const C = Game.cave; if (C.cave.kind === 'hell') return hellSpawnTick(); if (C.cave.kind === 'lost') return lostSpawnTick(); Game.spawnT = 14; if (Game.enemies.length >= 16 || C.cave.kind === 'dungeon') return;
+    const C = Game.cave; if (C.cave.kind === 'hell') return hellSpawnTick(); Game.spawnT = 14; if (Game.enemies.length >= 16 || C.cave.kind === 'dungeon') return;
     for (let tries = 0; tries < 20; tries++) {
       const tx = ri(2, C.w - 3), ty = ri(2, C.h - 3); if (C.ground[ty * C.w + tx] !== T.CFLOOR || C.obj[ty * C.w + tx]) continue;
       const d = Math.hypot(tx * 16 - p.x, ty * 16 - p.y) / 16; if (d < 12 || d > 28 || nearLight(C, tx, ty, 6) || Math.hypot(tx - C.ent.x, ty - C.ent.y) < 7) continue;
@@ -4155,7 +4169,7 @@ function saveGame() {
   if (Game.tutorial) return;
   if (!Game.p || Game.state === 'title') return; const p = Game.p; const pos = (Game.mode === 'over' ? null : Game.overPos) || { x: p.x, y: p.y };
   const piles = {}; Game.world.villages.forEach(v => piles[v.id] = [v.logpile.n, v.stonepile.n]);
-  const data = { v: 2, gv: 3, ws: Game.world.w, seed: Game.world.seed, day: Game.day, p: { x: pos.x, y: pos.y, level: p.level, xp: p.xp, gold: p.gold, hp: Math.max(1, p.hp), sword: p.sword, axe: p.axe, pick: p.pick, armor: p.armor, potions: p.potions, torches: p.torches, hearts: p.hearts }, inv: Game.inv, specials: Game.specials, quests: Game.quests, cleared: Game.cleared, opened: Game.opened, caveDiff: Game.caveDiff, owTorches: Game.owTorches, knownCaves: Game.knownCaves, explored: packBits(Game.explored), lastVillage: Game.lastVillage, won: Game.won, kills: Game.kills, playT: Math.round(Game.playT), tracked: Game.tracked, piles, hintCave: Game.hintCave, hintTemple: Game.hintTemple, dayN: Game.dayN, structState: Game.structState, knownStructs: Game.knownStructs, coreTaken: Game.coreTaken, unlocked: Game.unlocked, dgProg: Game.dgProg, dgIds: Game.world.dgIds, coreFor: Game.coreFor || null, hellUnlocked: Game.hellUnlocked, hellVisited: Game.hellVisited, lavaHint: Game.lavaHint, inHell: inHell() ? { x: p.x, y: p.y } : null, hellExplored: inHell() ? packBits(Game.cave.explored) : Game.hellExplored, inLost: inLost() ? { x: p.x, y: p.y } : null, hellReturn: Game.hellReturn || null, ride: !!Game.p.ride, hp2: hellPlusSave() };
+  const data = { v: 2, gv: 3, ws: Game.world.w, seed: Game.world.seed, day: Game.day, p: { x: pos.x, y: pos.y, level: p.level, xp: p.xp, gold: p.gold, hp: Math.max(1, p.hp), sword: p.sword, axe: p.axe, pick: p.pick, armor: p.armor, potions: p.potions, torches: p.torches, hearts: p.hearts }, inv: Game.inv, specials: Game.specials, quests: Game.quests, cleared: Game.cleared, opened: Game.opened, caveDiff: Game.caveDiff, owTorches: Game.owTorches, knownCaves: Game.knownCaves, explored: packBits(Game.explored), lastVillage: Game.lastVillage, won: Game.won, kills: Game.kills, playT: Math.round(Game.playT), tracked: Game.tracked, piles, hintCave: Game.hintCave, hintTemple: Game.hintTemple, dayN: Game.dayN, structState: Game.structState, knownStructs: Game.knownStructs, coreTaken: Game.coreTaken, unlocked: Game.unlocked, dgProg: Game.dgProg, dgIds: Game.world.dgIds, coreFor: Game.coreFor || null, hellUnlocked: Game.hellUnlocked, hellVisited: Game.hellVisited, lavaHint: Game.lavaHint, inHell: inHell() ? { x: p.x, y: p.y } : null, hellExplored: inHell() ? packBits(Game.cave.explored) : Game.hellExplored, inLost: null, hellReturn: null, ride: !!Game.p.ride, hellSize: DIMENSIONS.hell.size, hp2: hellPlusSave() };
   storeSet(SAVE_KEY, JSON.stringify(data));
 }
 function loadSave() { const s = storeGet(SAVE_KEY); if (!s) return null; try { const d = JSON.parse(s); return d && d.v === 2 ? d : null; } catch (e) { return null; } }
@@ -4167,8 +4181,10 @@ function startGame(save) {
   w.items.forEach(it => it.back = 0);
   spawnNpcs(); buildQuests();
   w.caves.forEach(c => { if (c.boss) Game.knownCaves[c.id] = true; });
+  Game.skipHellDiff = false;
   if (save) {
     Object.assign(p, save.p); Object.assign(Game, { inv: save.inv || {}, specials: save.specials || {}, quests: save.quests || {}, cleared: save.cleared || {}, opened: save.opened || {}, caveDiff: save.caveDiff || {}, owTorches: save.owTorches || [], lastVillage: save.lastVillage || w.start.id, won: !!save.won, kills: save.kills || 0, playT: save.playT || 0, tracked: save.tracked || null, day: save.day || 0.05, hintCave: save.hintCave || 0, hintTemple: save.hintTemple || 0, dayN: save.dayN || 0, structState: save.structState || {}, knownStructs: save.knownStructs || {}, coreTaken: save.coreTaken || {}, unlocked: save.unlocked || {}, dgProg: save.dgProg || {}, hellUnlocked: !!save.hellUnlocked, hellVisited: save.hellVisited || 0, lavaHint: save.lavaHint || 0, hellExplored: save.hellExplored || null, coreFor: save.coreFor || null });
+    if (save.hellExplored && !hellBitsFit(save.hellExplored, DIMENSIONS.hell.size * DIMENSIONS.hell.size)) { Game.hellExplored = null; if (Game.caveDiff && Game.caveDiff.hell) { const cd = Object.assign({}, Game.caveDiff); delete cd.hell; Game.caveDiff = cd; } Game.skipHellDiff = true; } else Game.skipHellDiff = false;
     enforceDungeonCap(w, save.dgIds);
     if (!save.gv) migrateGear(p); else if (save.gv < 3) migrateGearV3(p);
     Object.assign(Game.knownCaves, save.knownCaves || {}); Game.explored = save.explored ? unpackBits(save.explored, w.w * w.h) : Game.explored;
@@ -4180,7 +4196,7 @@ function startGame(save) {
   UI.resetFog(); markExplored(); snapCam(); Game.state = 'play'; document.body.classList.remove('intitle');
   clearTimeout(Game._introT);
   if (!save) Game._introT = setTimeout(() => { if (Game.state === 'play') UI.intro(); }, 400); else UI.toast('Welcome back, adventurer!', 'gold');
-  if (save && save.inLost && save.hellReturn && hellUnlockedNow()) { Game.overPos = { x: p.x, y: p.y }; Game.hellReturn = save.hellReturn; enterHell(true, save.hellReturn); enterLost(true, save.inLost); if (save.ride) Game.p.ride = true; }
+  if (save && save.inLost && hellUnlockedNow()) { Game.overPos = { x: p.x, y: p.y }; Game.p.ride = false; enterHell(true); }
   else if (save && save.inHell && hellUnlockedNow()) { Game.overPos = { x: p.x, y: p.y }; enterHell(true, save.inHell); }
   saveGame();
 }
@@ -4199,7 +4215,7 @@ function update(dt) {
   if (Game.state !== 'play') return;
   if (Game.mode === 'over') { for (const n of Game.npcs) { if (Math.abs(n.v.cx * 16 - p.x) < 700 && Math.abs(n.v.cy * 16 - p.y) < 700) updNpc(n, dt); } }
   spawnTick(dt); structTick(dt); raidTick(dt);
-  if (Game.mode === 'cave') { const kk = Game.cave.cave.kind; if (kk === 'temple') templeTick(dt); else if (kk === 'dungeon') dungeonTick(dt); else if (kk === 'hell') hellTick(dt); else if (kk === 'lost') lostTick(dt); }
+  if (Game.mode === 'cave') { const kk = Game.cave.cave.kind; if (kk === 'temple') templeTick(dt); else if (kk === 'dungeon') dungeonTick(dt); else if (kk === 'hell') hellTick(dt); }
   for (const e of Game.enemies) if (!e.dead) updEnemy(e, dt, m);
   updHazards(dt);
   Game.enemies = Game.enemies.filter(e => !e.dead);
@@ -4583,19 +4599,6 @@ function enterDimension() {
     $('dlgName').textContent = 'Dimension gate';
   });
 }
-function drawDimPortal(x, y, t, born) {
-  const k = born !== undefined ? clamp((Game.time - born) / 1.2, 0, 1) : 1; if (k <= 0) return;
-  G.save(); G.translate(Math.round(x), Math.round(y)); G.scale(k, k);
-  G.fillStyle = 'rgba(18,8,32,0.85)'; G.beginPath(); G.ellipse(0, 2, 13, 6, 0, 0, 7); G.fill();
-  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + t * 0.6; G.fillStyle = i % 2 ? '#ffffff' : '#7af0ff'; G.fillRect(Math.round(Math.cos(a) * 11) - 1, Math.round(2 + Math.sin(a) * 5) - 1, 3, 3); }
-  G.fillStyle = 'rgba(122,240,255,0.45)'; G.fillRect(-7, -32, 14, 32);
-  G.fillStyle = 'rgba(255,255,255,0.9)'; G.fillRect(-2, -30, 4, 28);
-  for (let i = 0; i < 3; i++) { G.strokeStyle = ['#ffffff', '#7af0ff', '#d0a0ff'][i]; G.lineWidth = 2; G.beginPath(); const a0 = t * (2.4 + i * 0.5) + i; G.ellipse(0, -14, 9 - i * 2, 13 - i * 2, 0, a0, a0 + 4.2); G.stroke(); }
-  G.fillStyle = '#ffffff'; G.fillRect(-2, -16, 4, 4);
-  G.restore();
-  if (Math.random() < 0.85) { const a = rr(0, 6.283); addPart(x + Math.cos(a) * 12, y - 12 + Math.sin(a) * 8, rr(-8, 8), rr(-48, -12), 0.75, pick(['#ffffff', '#7af0ff', '#e0b0ff']), 2); }
-}
-
 // ================= HELL DIMENSION: gameplay =================
 const inHell = () => Game.mode === 'cave' && Game.cave && Game.cave.cave.kind === 'hell';
 function hellUnlockedNow() { return !!Game.hellUnlocked || Game.world.structs.some(s => s.type === 'dungeon' && Game.cleared[s.cv.id]); }
@@ -4612,10 +4615,9 @@ function enterHell(direct, pos) {
     const D = DIMENSIONS.hell, p = Game.p; Game.hellUnlocked = true;
     if (Game.mode === 'over') Game.overPos = { x: p.x, y: p.y }; if (!Game.overPos) { const v = villageById(Game.lastVillage) || Game.world.start; Game.overPos = { x: v.cx * 16 + 8, y: (v.cy + 3) * 16 + 10 }; }
     Game.mode = 'cave'; Game.cave = genCave(D.cv, (Game.world.seed ^ 0x4e11) >>> 0); const C = Game.cave; hellPlusEnter(C);
-    if (Game.hellExplored) { const ex = unpackBits(Game.hellExplored, C.w * C.h); C.explored.set(ex); }
-    ensureLostGate(C);
-    if (C.lostGate && C.img) redrawCaveMini(C, C.lostGate.x - 3, C.lostGate.y - 3, C.lostGate.x + 3, C.lostGate.y + 3);
+    if (Game.hellExplored && hellBitsFit(Game.hellExplored, C.w * C.h)) { const ex = unpackBits(Game.hellExplored, C.w * C.h); C.explored.set(ex); }
     Game.enemies = []; Game.shots = []; Game.pickups = []; Game.hazards = []; Game.boss = null; Game.portal = null; p.goto = null; UI.hideBoss();
+    seedLostLife(C);
     if (pos && !boxHit(C, pos.x, pos.y, p.hw, p.hh)) { p.x = pos.x; p.y = pos.y; } else { p.x = C.ent.x * 16 + 8; p.y = (C.ent.y + 2) * 16 + 10; }
     p.dir = 'down'; snapCam(); Game.state = 'play'; Game.hellBiome = -1; Game.spawnT = 3;
     if (!direct) { Game.shake = 6; SFX.play('boss'); }
@@ -4624,62 +4626,6 @@ function enterHell(direct, pos) {
     saveGame();
   };
   if (direct) go(); else { SFX.play('portal'); const f = $('fade'); f.classList.add('hell'); transition(() => { f.classList.remove('hell'); go(); }); }
-}
-const inLost = () => Game.mode === 'cave' && Game.cave && Game.cave.cave.kind === 'lost';
-function genLostLayout(cv, rng) {
-  const w = 72, h = 72, N = w * h, idx = (x, y) => y * w + x;
-  const m = { w, h, ground: new Uint8Array(N).fill(T.HASH), obj: new Uint8Array(N), hb: new Uint8Array(N), flow: new Int8Array(N), zone: new Uint8Array(N), chests: [], hell: true, lost: true, ore: new Uint8Array(N), theme: 10, goblinSpots: [], merchantSpots: [] };
-  const ax = 14, ay = 16;
-  for (let k = 0; k < 7; k++) {
-    const cx = 8 + ((rng() * (w - 16)) | 0), cy = 10 + ((rng() * (h - 20)) | 0), rad = 3 + ((rng() * 3) | 0);
-    for (let y = cy - rad; y <= cy + rad; y++) for (let x = cx - rad; x <= cx + rad; x++) {
-      if (x < 3 || y < 3 || x >= w - 3 || y >= h - 3) continue;
-      if ((x - cx) ** 2 + (y - cy) ** 2 <= rad * rad) m.ground[idx(x, y)] = T.HLAVA;
-    }
-  }
-  for (let y = ay + 8; y <= ay + 16; y++) for (let x = ax - 5; x <= ax + 7; x++) if (x > 2 && y < h - 3) m.ground[idx(x, y)] = T.HLAVA;
-  for (let y = ay - 5; y <= ay + 6; y++) for (let x = ax - 5; x <= ax + 6; x++) if (Math.hypot(x - ax, y - ay) <= 5.2) m.ground[idx(x, y)] = T.HOBS;
-  m.ground[idx(ax, ay + 7)] = T.HBRIDGE;
-  m.ent = { x: ax, y: ay };
-  m.goblinSpots.push({ x: ax + 3, y: ay + 1 }, { x: ax - 3, y: ay + 2 }, { x: 40, y: 28 }, { x: 52, y: 44 });
-  for (let n = 0; n < 40; n++) {
-    const x = 4 + ((rng() * (w - 8)) | 0), y = 4 + ((rng() * (h - 8)) | 0), g = m.ground[idx(x, y)];
-    if (HELL_FLOOR[g] && g !== T.HBRIDGE && !m.obj[idx(x, y)] && Math.hypot(x - ax, y - ay) > 6) m.obj[idx(x, y)] = O.BURNT;
-  }
-  for (let n = 0; n < 6; n++) {
-    let x = 8 + ((rng() * (w - 16)) | 0), y = 8 + ((rng() * (h - 16)) | 0);
-    if (!HELL_FLOOR[m.ground[idx(x, y)]] || m.ground[idx(x, y)] === T.HBRIDGE) { x = ax + 2 + n; y = ay - 2; m.ground[idx(x, y)] = T.HOBS; }
-    m.merchantSpots.push({ x, y });
-  }
-  return m;
-}
-const LOST_MERCHANT_NAMES = ['Kharon', 'Vesper', 'Moth', 'Nyx', 'Shade', 'Wail'];
-function enterLost(direct, pos) {
-  const go = () => {
-    const p = Game.p;
-    if (inHell()) { try { Game.hellExplored = packBits(Game.cave.explored); } catch (e) { /* keep the previous map */ } Game.hellReturn = { x: p.x, y: p.y }; }
-    const cv = { id: 'lostsouls', kind: 'lost', tx: 0, ty: 0, biome: BIO.VOLCANO, theme: 10, boss: null, lvl: 12, name: 'The Land of the Lost Souls' };
-    Game.mode = 'cave'; Game.cave = genCave(cv, (Game.world.seed ^ 0x1057) >>> 0); const C = Game.cave;
-    Game.enemies = []; Game.shots = []; Game.pickups = []; Game.hazards = []; Game.boss = null; Game.portal = null; p.goto = null; p.ride = false; UI.hideBoss();
-    for (const s of C.goblinSpots || []) { const e = makeEnemy('godgoblin', s.x * 16 + 8, s.y * 16 + 12, 1); e.aggro = false; if (!boxHit(C, e.x, e.y, e.hw, e.hh, true)) Game.enemies.push(e); }
-    C.hnpcs = [];
-    (C.merchantSpots || []).forEach((s, i) => {
-      const n = { kind: 'npc', hell: 1, soul: 1, role: 'soulmerchant', name: LOST_MERCHANT_NAMES[i % LOST_MERCHANT_NAMES.length], look: { skin: '#d8c0a8', shirt: '#2e1c40', robe: 1, hat: 'hood', hood: '#2e1c40', glow: '#7af0ff' }, x: s.x * 16 + 8, y: s.y * 16 + 12, dir: 'down', moving: false, walkT: 0, hw: 4, hh: 4, path: null, waitT: 2 + i, bubbleT: 0, bubbleCd: 6, spd: 28, t: i, lavaOk: true, home: { x: s.x, y: s.y }, v: { name: 'Wandering Merchant' } };
-      n.portrait = () => ({ s: sprSoulMerchant(0), top: 2 });
-      C.hnpcs.push(n);
-    });
-    if (pos && !boxHit(C, pos.x, pos.y, p.hw, p.hh, true)) { p.x = pos.x; p.y = pos.y; } else { p.x = C.ent.x * 16 + 8; p.y = (C.ent.y + 1) * 16 + 10; }
-    p.dir = 'down'; snapCam(); Game.state = 'play'; Game.spawnT = 2;
-    if (!direct) { Game.shake = 4; SFX.play('portal'); }
-    saveGame();
-  };
-  if (direct) go(); else { SFX.play('portal'); const f = $('fade'); f.classList.add('hell'); transition(() => { f.classList.remove('hell'); go(); }); }
-}
-function leaveLost() {
-  const back = Game.hellReturn;
-  SFX.play('portal');
-  const f = $('fade'); f.classList.add('hell');
-  transition(() => { f.classList.remove('hell'); Game.p.ride = false; enterHell(true, back); });
 }
 function nearestFloor(m, x, y) {
   const tx = Math.floor(x / 16), ty = Math.floor(y / 16);
@@ -4690,6 +4636,22 @@ function nearestFloor(m, x, y) {
   }
   return null;
 }
+function inLostBiome(p) {
+  const C = Game.cave; if (!inHell() || !C || !C.hb || !p) return false;
+  const tx = clamp(Math.floor(p.x / 16), 0, C.w - 1), ty = clamp(Math.floor((p.y - 2) / 16), 0, C.h - 1);
+  return C.hb[ty * C.w + tx] === LOST_BIOME;
+}
+function seedLostLife(C) {
+  const spots = C.lostSpots || [];
+  const types = ['godgoblin', 'fspirit', 'hzombie', 'godgoblin', 'hzombie', 'fspirit', 'godgoblin', 'hzombie'];
+  for (let i = 0; i < spots.length && i < types.length; i++) {
+    const s = spots[i], type = types[i];
+    const e = makeEnemy(type, s.x * 16 + 8, s.y * 16 + 12, 3);
+    if (type === 'hzombie') { e.rise = 1.6; e.ghost = true; e.look = i % 2 ? LOOKS.hellzombie2 : LOOKS.hellzombie; }
+    if (type === 'godgoblin') e.aggro = false;
+    if (!boxHit(C, e.x, e.y, e.hw, e.hh, !!ENEMIES[type].lavaOk)) Game.enemies.push(e);
+  }
+}
 function toggleMount() {
   const p = Game.p; if (!p || Game.state !== 'play') return;
   if (p.ride) {
@@ -4699,45 +4661,11 @@ function toggleMount() {
     p.ride = false; const e = makeEnemy('godgoblin', x, y, 1); e.aggro = false; if (!boxHit(m, e.x, e.y, e.hw, e.hh, true)) Game.enemies.push(e);
     SFX.play('ui'); UI.toast('You dismount.', ''); return;
   }
-  if (!inLost()) { UI.toast('God Goblins live in the Land of the Lost Souls.', 'warn'); return; }
+  if (!inHell()) return;
   let best = null, bd = 36;
   for (const e of Game.enemies) { if (e.type !== 'godgoblin' || e.dead) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } }
-  if (!best) { UI.toast('No God Goblin close enough. Walk up to one and press R.', 'warn'); return; }
+  if (!best) { UI.toast(inLostBiome(p) ? 'No God Goblin close enough. Walk up to one and press R.' : 'God Goblins live in the Land of the Lost Souls.', 'warn'); return; }
   best.dead = true; p.ride = true; SFX.play('dash'); UI.toast('You mount the God Goblin. Lava cannot burn you. R dismounts.', 'gold');
-}
-function lostSpawnTick() {
-  const C = Game.cave, p = Game.p; Game.spawnT = 1.4;
-  Game.enemies = Game.enemies.filter(e => e.type === 'godgoblin' || Math.hypot(e.x - p.x, e.y - p.y) < 30 * 16);
-  const alive = Game.enemies.filter(e => e.type !== 'godgoblin').length;
-  if (alive >= 12) return;
-  for (let tries = 0; tries < 12; tries++) {
-    const a = rr(0, 6.283), dd = rr(11, 18) * 16; const tx = Math.floor((p.x + Math.cos(a) * dd) / 16), ty = Math.floor((p.y + Math.sin(a) * dd) / 16);
-    if (tx < 3 || ty < 3 || tx >= C.w - 3 || ty >= C.h - 3) continue;
-    const i = ty * C.w + tx, g = C.ground[i];
-    if (g === T.HLAVA || !HELL_FLOOR[g] || C.obj[i] || nearLight(C, tx, ty, 4)) continue;
-    const roll = Math.random();
-    const type = roll < 0.34 ? 'hzombie' : roll < 0.62 ? 'fspirit' : roll < 0.78 ? 'godgoblin' : 'himp';
-    const e = makeEnemy(type, tx * 16 + 8, ty * 16 + 12, 3);
-    if (type === 'hzombie') { e.rise = 1.6; e.look = Math.random() < 0.5 ? LOOKS.hellzombie : LOOKS.hellzombie2; e.ghost = true; }
-    if (type === 'godgoblin') e.aggro = false;
-    if (!boxHit(C, e.x, e.y, e.hw, e.hh, e.lavaOk)) { Game.enemies.push(e); break; }
-  }
-}
-function lostTick(dt) {
-  const C = Game.cave, p = Game.p;
-  const g = C.ground[clamp(Math.floor((p.y - 2) / 16), 0, C.h - 1) * C.w + clamp(Math.floor(p.x / 16), 0, C.w - 1)];
-  const safe = !!p.ride || !!Game.specials.csizma || pFireproof();
-  if (g === T.HLAVA && p.hp > 0 && !safe) {
-    p.lavaT = (p.lavaT || 0) - dt;
-    if (p.lavaT <= 0) { p.lavaT = 0.4; burnHit(Math.max(6, Math.round(pMaxHp(p) * 0.06)), true); }
-  }
-  for (const n of C.hnpcs || []) {
-    n.t = (n.t || 0) + dt; n.waitT = (n.waitT || 0) - dt;
-    if (n.waitT > 0) { n.moving = false; continue; }
-    if (!n.goal || Math.hypot(n.goal.x - n.x, n.goal.y - n.y) < 6) { const a = rr(0, 6.283), r = rr(16, 48); n.goal = { x: n.home.x * 16 + Math.cos(a) * r, y: n.home.y * 16 + Math.sin(a) * r }; n.waitT = rr(1.5, 4); }
-    const dx = n.goal.x - n.x, dy = n.goal.y - n.y, d = Math.hypot(dx, dy) || 1;
-    moveEnt(n, dx / d * n.spd * dt, dy / d * n.spd * dt, C); n.moving = true; n.dir = dirTo(dx, dy); n.walkT = (n.walkT || 0) + dt;
-  }
 }
 
 // ---- per-frame Hell logic: lava burns, burning status, vents, biome banners ----
@@ -4778,7 +4706,7 @@ function hellSpawnTick() {
     if (g !== T.HLAVA && (!HELL_FLOOR[g] || C.obj[i])) continue;
     const lvl = clamp(1 + Math.floor(Math.hypot(tx - C.ent.x, ty - C.ent.y) / 28), 1, 4);
     const n = type === 'himp' ? ri(3, 5) : type === 'hound' ? ri(2, 3) : type === 'demon' ? ri(1, 2) : 1;
-    for (let k = 0; k < n; k++) { const e = makeEnemy(type, tx * 16 + 8 + rr(-10, 10), ty * 16 + 12 + rr(-8, 8), lvl); if (type === 'serpent') { e.x = tx * 16 + 8; e.y = ty * 16 + 12; } if (!boxHit(C, e.x, e.y, e.hw, e.hh, e.lavaOk)) Game.enemies.push(e); }
+    for (let k = 0; k < n; k++) { const e = makeEnemy(type, tx * 16 + 8 + rr(-10, 10), ty * 16 + 12 + rr(-8, 8), lvl); if (type === 'serpent') { e.x = tx * 16 + 8; e.y = ty * 16 + 12; } if (type === 'hzombie') { e.rise = 1.6; e.ghost = true; e.look = Math.random() < 0.5 ? LOOKS.hellzombie : LOOKS.hellzombie2; } if (type === 'godgoblin') e.aggro = false; if (!boxHit(C, e.x, e.y, e.hw, e.hh, e.lavaOk)) Game.enemies.push(e); }
     break;
   }
 }
@@ -4886,6 +4814,11 @@ function hellPlusEnter(C) {
   const sm = mk('soulmerchant', SOUL_MERCHANT_NAME, { skin: '#d8c0a8', shirt: '#2e1c40', robe: 1, hat: 'hood', hood: '#2e1c40', glow: '#7af0ff' }, V.x, V.y + 16, { lavaOk: true, spd: 34, soul: 1, v: { name: 'Wandering Merchant' }, waitT: rr(6, 12) });
   if (boxHit(C, sm.x, sm.y, 4, 4, true)) { sm.x = V.x * 16 + 8; sm.y = (V.y + 5) * 16 + 12; }
   sm.portrait = () => ({ s: sprSoulMerchant(0), top: 2 });
+  const names = ['Vesper', 'Moth', 'Nyx', 'Shade', 'Wail'];
+  (C.lostSpots || []).slice(0, names.length).forEach((s, i) => {
+    const n = mk('soulmerchant', names[i], { skin: '#d8c0a8', shirt: '#2e1c40', robe: 1, hat: 'hood', hood: '#2e1c40', glow: '#7af0ff' }, s.x, s.y, { lavaOk: true, spd: 28, soul: 1, lostHome: 1, v: { name: 'Wandering Merchant' }, waitT: rr(4, 9) });
+    n.portrait = () => ({ s: sprSoulMerchant(0), top: 2 });
+  });
 }
 function hellPlusInteract(C, p, c) {
   for (const n of C.hnpcs || []) { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < 40) c(d, { kind: 'hnpc', npc: n, ref: n, label: 'Talk: ' + n.name + (n.soul ? ' (Soul Merchant)' : n.craft ? ' (Angel Craftsman)' : '') }); }
@@ -4901,8 +4834,10 @@ function hellPath(m, sx, sy, tx, ty, lavaOk) {
     for (const [dx, dy] of D4) { const nx = x + dx, ny = y + dy; if (nx < 2 || ny < 2 || nx >= w - 2 || ny >= m.h - 2) continue; const j = ny * w + nx; if (m._pm[j] === gen) continue; m._pm[j] = gen; const z = m.zone[j]; if (z === 2 || z >= 10 || solidAt(m, nx, ny, lavaOk)) continue; m._pp[j] = i; q.push(j); } }
   if (found < 0) return null; const path = []; let c = found; while (c !== s && c >= 0) { path.push({ x: c % w, y: (c / w) | 0 }); c = m._pp[c]; } return path.reverse();
 }
-function soulMerchantGoals(C) {
-  const V = C.village, g = [{ x: C.ent.x, y: C.ent.y + 8, wait: [10, 18] }];
+function soulMerchantGoals(C, n) {
+  const V = C.village, g = [];
+  if (n && n.lostHome) for (const s of C.lostSpots || []) g.push({ x: s.x, y: s.y, wait: [10, 18] });
+  g.push({ x: C.ent.x, y: C.ent.y + 8, wait: [10, 18] });
   if (V) { g.push({ x: V.x, y: V.y + 5, wait: [25, 40] }); for (const [dx, dy] of D4) g.push({ x: V.x + dx * 16, y: V.y + dy * 16, wait: [8, 14] }); }
   for (const c of C.hcaves || []) g.push({ x: c.exit.x, y: c.exit.y + 2, wait: [8, 16] });
   if (C.arena) g.push({ x: C.arena.gate.x, y: C.arena.gate.y + 2, wait: [6, 10] });
@@ -4922,7 +4857,7 @@ function updHellNpc(n, dt, C) {
   if (!n.path || !n.path.length) {
     n.moving = false; n.waitT -= dt; if (n.waitT > 0) return;
     const tx0 = Math.floor(n.x / 16), ty0 = Math.floor((n.y - 4) / 16);
-    if (n.soul) { const G2 = soulMerchantGoals(C); let goal = null; for (let k = 0; k < 6 && !goal; k++) { const g = pick(G2); if (Math.hypot(g.x - tx0, g.y - ty0) > 6) goal = g; } goal = goal || G2[0]; n.path = hellPath(C, tx0, ty0, clamp(goal.x, 3, C.w - 4), clamp(goal.y, 3, C.h - 4), true); n.waitT = rr(goal.wait[0], goal.wait[1]); if (!n.path) n.waitT = 3; }
+    if (n.soul) { const G2 = soulMerchantGoals(C, n); let goal = null; for (let k = 0; k < 6 && !goal; k++) { const g = pick(G2); if (Math.hypot(g.x - tx0, g.y - ty0) > 6) goal = g; } goal = goal || G2[0]; n.path = hellPath(C, tx0, ty0, clamp(goal.x, 3, C.w - 4), clamp(goal.y, 3, C.h - 4), true); n.waitT = rr(goal.wait[0], goal.wait[1]); if (!n.path) n.waitT = 3; }
     else { const V = C.village; for (let k = 0; k < 8; k++) { const s = Math.random() < 0.5 ? pick(V.spots) : { x: V.x + ri(-8, 8), y: V.y + ri(-8, 8) }; if (Math.hypot(s.x - V.x, s.y - V.y) > 10 || solidAt(C, s.x, s.y)) continue; n.path = findPath(C, tx0, ty0, s.x, s.y); if (n.path) break; } n.waitT = rr(3, 8); }
     n.stuck = 0; return;
   }
@@ -4961,7 +4896,7 @@ function gainSouls(n, x, y, big) {
   const fx = Game.soulFx || (Game.soulFx = []); for (let i = 0; i < Math.min(10, 2 + n); i++) fx.push({ x: x + rr(-8, 8), y: y + rr(-6, 6), vx: rr(-70, 70), vy: rr(-90, -20), t: 0 });
   if (!Game.soulHint) { Game.soulHint = 1; setTimeout(() => UI.toast('👻 You gathered a soul! Kharon, the wandering Soul Merchant, trades hell ore for the souls of the creatures you defeat.', 'quest'), 900); }
 }
-function hellSoulKill(e) { if (e.boss || !(inHell() || inLost())) return; const v = SOUL_VALUE[e.type]; if (!v) return; gainSouls(e.minion ? 1 : v + Math.max(0, (e.lvl || 1) - 1), e.x, e.y - (e.hgt || 16)); }
+function hellSoulKill(e) { if (e.boss || !inHell()) return; const v = SOUL_VALUE[e.type]; if (!v) return; gainSouls(e.minion ? 1 : v + Math.max(0, (e.lvl || 1) - 1), e.x, e.y - (e.hgt || 16)); }
 function soulBuy(i, cnt) {
   const it = SOUL_SHOP[i]; if (!it) return false;
   if (it.gear) { const t = ti(it.gear, it.m), p = Game.p; if (p[it.gear] >= t) { nag('You already have this weapon, or a better one!'); return false; } if ((Game.souls || 0) < it.p) { nag('Not enough souls! Defeat more creatures of Hell.'); SFX.play('hurt'); return false; }
@@ -5121,7 +5056,7 @@ function render() {
     else if (o === O.PTORCH) { G.fillStyle = 'rgba(0,0,0,0.3)'; ell(x * 16 + 8, y * 16 + 14, 4, 1.5); G.fillStyle = '#6a4424'; G.fillRect(x * 16 + 7, y * 16 + 6, 2, 8); drawFlame(x * 16 + 8, y * 16 + 6, t + x * 0.7); lights.push([x * 16 + 8, y * 16 + 4, 100 + Math.sin(t * 8 + x) * 4, 1]); }
   }
   if (m.kind === 'over') { for (const it of m.items) { if (it.back > Game.time || it.x < x0 || it.x > x1 || it.y < y0 || it.y > y1) continue; G.save(); G.translate(it.x * 16 + 8, it.y * 16 + 13); drawItemSprite(it.type, t + it.x); G.restore(); } }
-  else { if (Game.portal) { if (Game.portal.kind === 'hell') { drawHellPortal(Game.portal.x, Game.portal.y, t, Game.portal.born); lights.push([Game.portal.x, Game.portal.y - 8, 120, 1]); } else drawPortal(Game.portal.x, Game.portal.y, t); lights.push([Game.portal.x, Game.portal.y, 60, 1]); } if (m.lostGate) { drawDimPortal(m.lostGate.x * 16 + 8, m.lostGate.y * 16 + 4, t); lights.push([m.lostGate.x * 16 + 8, m.lostGate.y * 16 - 16, 170, 1, 'soul']); lights.push([m.lostGate.x * 16 + 8, m.lostGate.y * 16, 120, 1, 'g']); } if (m.cave && m.cave.kind === 'lost') { drawHellPortal(m.ent.x * 16 + 8, m.ent.y * 16 + 10, t); lights.push([m.ent.x * 16 + 8, m.ent.y * 16, 90, 1]); } else if (!m.hell && !m.lostGate) lights.push([m.ent.x * 16 + 8, m.ent.y * 16 + 8, 46, 0.8]); if (m.altar && m.cave.core && !Game.coreTaken[m.cave.id]) lights.push([m.altar.x * 16 + 8, m.altar.y * 16 - 8, 70, 0.9]); }
+  else { if (Game.portal) { if (Game.portal.kind === 'hell') { drawHellPortal(Game.portal.x, Game.portal.y, t, Game.portal.born); lights.push([Game.portal.x, Game.portal.y - 8, 120, 1]); } else drawPortal(Game.portal.x, Game.portal.y, t); lights.push([Game.portal.x, Game.portal.y, 60, 1]); } else if (!m.hell) lights.push([m.ent.x * 16 + 8, m.ent.y * 16 + 8, 46, 0.8]); if (m.altar && m.cave.core && !Game.coreTaken[m.cave.id]) lights.push([m.altar.x * 16 + 8, m.altar.y * 16 - 8, 70, 0.9]); }
   drawHazards();
   for (const k2 of Game.pickups) drawPickup(k2, t);
   // y-sorted
@@ -5718,7 +5653,7 @@ const UI = {
       const sp = Object.keys(SPECIALS).filter(k => Game.specials[k]); html += `<h3>Special items</h3>` + (sp.length || p.hearts ? '<div class="gear">' + sp.map(k => `<div class="gearrow"><span class="slotf">${ico('sp_' + k)}</span><div><b>${SPECIALS[k].n}</b><br><span class="muted">${SPECIALS[k].desc}</span></div></div>`).join('') + (p.hearts ? `<div class="gearrow"><span class="slotf">${ico('heart')}</span><div><b>Heart Crystal ×${p.hearts}</b><br><span class="muted">+${p.hearts * 20} max health</span></div></div>` : '') + '</div>' : '<p class="muted small">None yet. Craftsmen make these (Lantern, Compass, Lava Boots...).</p>');
       html += `<h3>Supplies</h3><div class="items"><button class="item pbtn" data-a="potion">${ico('potion')} Potion ×${p.potions} <span class="muted small">(drink)</span></button><div class="item inset">${ico('torch')} Torch ×${p.torches}</div></div>`;
       const keys = RES_ORDER.filter(k => Game.inv[k] > 0); html += '<h3>Materials</h3>' + (keys.length ? '<div class="resgrid">' + keys.map(k => `<div class="res inset">${ico('r_' + k)}<span>${RES[k].n}</span><b>${Game.inv[k]}</b></div>`).join('') + '</div>' : '<p class="muted small">Chop wood, mine ore, and gather flowers and mushrooms!</p>');
-    } else if (kind === 'map') { title = iconImg('ui_map', 26) + (Game.mode === 'over' ? 'World map' : esc(Game.cave.cave.name)); html = '<canvas id="bigmap"></canvas>' + (Game.mode !== 'over' ? (inHell() ? '<p class="muted small center">🟢 return portal · 💠 soul gate · 😇 Angel Village · 😈 Satan\'s throne · ⛏️ hell cave · 🟣 Soul Merchant · 🟧 lava · black = unexplored</p>' : '') : '<p class="muted small center">💀 ancient cave · 🟡 cave · 🟥 village · ⛺ bandit camp · 🏛️ ancient temple · 👻 cursed village · 🗿 Earth Dungeon · ⭐ quest target</p>'); }
+    } else if (kind === 'map') { title = iconImg('ui_map', 26) + (Game.mode === 'over' ? 'World map' : esc(Game.cave.cave.name)); html = '<canvas id="bigmap"></canvas>' + (Game.mode !== 'over' ? (inHell() ? '<p class="muted small center">🟢 return portal · 🟣 Land of the Lost Souls, once you have walked there · 😇 Angel Village · 😈 Satan\'s throne · ⛏️ hell cave · 🟣 Soul Merchant · 🟧 lava · black = unexplored</p>' : '') : '<p class="muted small center">💀 ancient cave · 🟡 cave · 🟥 village · ⛺ bandit camp · 🏛️ ancient temple · 👻 cursed village · 🗿 Earth Dungeon · ⭐ quest target</p>'); }
     else if (kind === 'menu') {
       title = iconImg('ui_gear', 26) + 'Menu';
       const who = window.DAAccount && window.__DA_USER ? `<p class="muted small center">Signed in as <b class="gold">${esc(window.__DA_USER)}</b></p>${window.__DA_OFFLINE ? '<p class="muted small center">Offline</p>' : ''}` : '';
@@ -5799,7 +5734,7 @@ const HELP_HTML = `<div class="help">
 <h3>⛏️ Mining and chopping</h3><ul><li>Stand next to a tree and hit — the axe comes out on its own.</li><li>Cave walls hide ore. Rarer ore needs a stronger pickaxe: Wood → coal, copper · Copper → iron · Iron → gold, emerald, sapphire · Gold → diamond, ruby · Diamond → obsidian, mithril.</li><li>The deeper you go in a cave, the rarer the ore.</li></ul>
 <h3>🔨 Craftsmen</h3><ul><li>Every village has a Craftsman. If you have the materials, they make the item <b>for free</b>.</li><li>Torches, the Lantern, the Compass, and Lava Boots come only from Craftsmen.</li><li>Every village Craftsman knows different recipes!</li></ul>
 <h3>🗺️ Special places</h3><ul><li><b>⛺ Bandit Camp</b> — tents, a campfire, a red flag. Bandits fight with iron swords, attack villagers, and sometimes raid the villages! They sometimes drop their sword. Clear the camp and the chest is yours.</li><li><b>🏛️ Ancient Temple</b> — full of slimes. Avoid the spike traps, and break <b>cracked walls</b> with a pickaxe: hidden treasure rooms with diamonds lie behind them. The sanctuary altar may hold an <b>Earth Core</b>.</li><li><b>👻 Cursed Village</b> — ghosts, and zombies climbing from their graves. You can hurt a ghost only when it is not see-through. Smash the <b>Curse Stone</b> in the middle of the village!</li><li><b>🗿 Earth Dungeon</b> — very rare (at most 3 in a world). It opens only with an Earth Core. Defeat every Earth Servant and the <b>Earth Golem</b> climbs out — the strongest boss in the game!</li></ul>
-<h3>🔥 Hell</h3><ul><li>After you defeat the Earth Golem, a flaming portal opens to Hell. Lava burns there (not if you wear Lava Boots), and the enemies are much stronger: demons, hell-imp swarms, hell knights, flame elementals, hellhounds, lava serpents, and soul reapers.</li><li>A red or orange circle on the ground means an attack is coming — step out of it! Monsters do not appear near braziers and torches.</li><li>The return portal is where you arrived. If you die, you wake up there.</li><li>On the arrival platform, a few steps east of where you appear, a glowing soul gate opens <b>The Land of the Lost Souls</b>. It is always there, and the map marks it with a cyan dot even before you walk up to it. God Goblins there are mounts: press <b class="key">R</b> (or Mount) to ride. While mounted you move faster, walk on lava, and lava does not burn you.</li></ul>
+<h3>🔥 Hell</h3><ul><li>After you defeat the Earth Golem, a flaming portal opens to Hell. Lava burns there (not if you wear Lava Boots), and the enemies are much stronger: demons, hell-imp swarms, hell knights, flame elementals, hellhounds, lava serpents, and soul reapers.</li><li>A red or orange circle on the ground means an attack is coming — step out of it! Monsters do not appear near braziers and torches.</li><li>The return portal is where you arrived. If you die, you wake up there.</li><li>One region of Hell is <b>The Land of the Lost Souls</b>. You find it by exploring, the same way as Ash Flats or Bone Valley. It is purple on the map after you have walked there. Fire spirits and hell zombies live there, burnt trees can be chopped, and God Goblins can be ridden: press <b class="key">R</b> (or Mount). While mounted you move faster, walk on lava, and lava does not burn you. Soul merchants wander that land more often than the rest of Hell.</li></ul>
 <h3>😇 Angel Village, souls, and Satan</h3><ul><li>A paved road leads from the portal to <b>Angel Village</b>: a lava ring protects it, no demon can enter, and your wounds heal on their own. The angels will heal you too, and show you where Satan's throne is.</li><li><b>Uriel, the Angel Craftsman</b>, forges for free: Diamond Armor, plus hell gear — Hellrock and Fire Titanium swords, pickaxes, axes, and Hellrock Armor.</li><li><b>Hell caves</b> (rock domes with arched mouths): this is the only place <b>Fire Powder</b>, <b>Hellrock</b> (needs a Mithril Pickaxe), and the rarest ore in the game, <b>Fire Titanium</b> (needs a Hellrock Pickaxe), appear — Fire Titanium only in the deepest rooms.</li><li>Every enemy you defeat in Hell gives <b>souls</b> 👻 (stronger ones give more). <b>Kharon, the Soul Merchant</b>, wanders Hell — a purple mark on the map shows where — and trades ore for souls. He also sells the <b>Soul Scythe</b> (+31 attack), only a little weaker than the Fire Titanium Sword.</li><li><b>Satan</b>, Lord of Hell, waits in the lava-ringed throne room. The first victory grants the full <b>Fire Titanium armor set</b> (helm, chestplate, leggings, boots: +22 defense, and lava does not burn you). You can challenge him again at the throne, but the set is granted only once.</li></ul>
 <h3>💡 Tips</h3><ul><li>Caves are pitch black — place torches! Monsters do not spawn next to torches.</li><li>More monsters come out at night. You are safe in a village, and you heal.</li><li>A yellow <b class="gold">!</b> means a new quest. A yellow <b class="gold">?</b> means a finished quest.</li><li>Merchants buy your materials for gold.</li></ul></div>`;
 function drawPortrait(c, look, zoom, sprFn) {
@@ -5844,19 +5779,11 @@ function hellPlusBigMap(g, C, s, dpr) {
   const V = C.village; if (V) lab((V.x + .5) * s, (V.y + .5) * s, '😇', V.name, '#fff0a0');
   const A = C.arena; if (A && (Game.arenaKnown || C.explored[A.y * C.w + A.x])) lab((A.x + .5) * s, (A.y + .5) * s, Game.satanDefeated ? '✅' : '😈', 'Satan\'s throne', '#ff8a6a');
   for (const hc of C.hcaves || []) if (C.explored[hc.mouth.y * C.w + hc.mouth.x] || (Game.hcaveSeen && Game.hcaveSeen[hc.z])) lab((hc.x + .5) * s, (hc.y + .5) * s, '⛏️', hc.name, '#ffb070');
-  if (C.lostGate && C.cave && C.cave.kind === 'hell') drawLostGateMark(g, (C.lostGate.x + .5) * s, (C.lostGate.y + .5) * s, dpr, true);
   const sm = (C.hnpcs || []).find(n => n.soul); if (sm) { const x = sm.x / 16 * s, y = sm.y / 16 * s; g.fillStyle = '#b07aff'; g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(x, y, 5 * dpr, 0, 7); g.fill(); g.stroke(); g.font = `bold ${Math.round(9 * dpr)}px "Pixelify Sans", monospace`; g.lineWidth = 3 * dpr; g.strokeStyle = '#000'; g.strokeText('Soul Merchant', x, y + 16 * dpr); g.fillStyle = '#e0c8ff'; g.fillText('Soul Merchant', x, y + 16 * dpr); }
 }
 function hellPlusMini(g, C, toM, dpr) {
   for (const n of C.hnpcs || []) { const [x, y] = toM(n.x / 16, n.y / 16); if (x < -4 || y < -4 || x > g.canvas.width + 4 || y > g.canvas.height + 4) continue; g.fillStyle = n.soul ? '#b07aff' : '#fff0a0'; g.strokeStyle = '#000'; g.lineWidth = dpr; g.beginPath(); g.arc(x, y, (n.soul ? 3 : 2) * dpr, 0, 7); g.fill(); g.stroke(); }
-  const A = C.arena; if (!(Game.boss && Game.boss.boss === 'satan') && A && Game.arenaKnown) { let [x, y] = toM(A.x + .5, A.y + .5); x = clamp(x, 5 * dpr, g.canvas.width - 5 * dpr); y = clamp(y, 5 * dpr, g.canvas.height - 5 * dpr); g.fillStyle = Game.satanDefeated ? '#7cff8a' : '#ff3a2a'; g.strokeStyle = '#000'; g.lineWidth = dpr; g.beginPath(); g.moveTo(x, y - 4 * dpr); g.lineTo(x + 4 * dpr, y); g.lineTo(x, y + 4 * dpr); g.lineTo(x - 4 * dpr, y); g.closePath(); g.fill(); g.stroke(); }
-  if (C.lostGate && C.cave && C.cave.kind === 'hell') { let [x, y] = toM(C.lostGate.x + .5, C.lostGate.y + .5); x = clamp(x, 6 * dpr, g.canvas.width - 6 * dpr); y = clamp(y, 6 * dpr, g.canvas.height - 6 * dpr); drawLostGateMark(g, x, y, dpr, false); }
-}
-function drawLostGateMark(g, x, y, dpr, labeled) {
-  g.save(); g.fillStyle = '#7af0ff'; g.strokeStyle = '#140e18'; g.lineWidth = Math.max(1, 2 * dpr); g.beginPath(); g.arc(x, y, 4.5 * dpr, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 1.7 * dpr, 0, 7); g.fill();
-  if (labeled) { g.font = `bold ${Math.round(9 * dpr)}px "Pixelify Sans", monospace`; g.textAlign = 'center'; g.lineWidth = 3 * dpr; g.strokeStyle = '#000'; g.strokeText('Soul gate', x, y - 10 * dpr); g.fillStyle = '#bff6ff'; g.fillText('Soul gate', x, y - 10 * dpr); }
-  g.restore();
+  const A = C.arena; if (Game.boss && Game.boss.boss === 'satan') return; if (A && Game.arenaKnown) { let [x, y] = toM(A.x + .5, A.y + .5); x = clamp(x, 5 * dpr, g.canvas.width - 5 * dpr); y = clamp(y, 5 * dpr, g.canvas.height - 5 * dpr); g.fillStyle = Game.satanDefeated ? '#7cff8a' : '#ff3a2a'; g.strokeStyle = '#000'; g.lineWidth = dpr; g.beginPath(); g.moveTo(x, y - 4 * dpr); g.lineTo(x + 4 * dpr, y); g.lineTo(x, y + 4 * dpr); g.lineTo(x - 4 * dpr, y); g.closePath(); g.fill(); g.stroke(); }
 }
 
 // ================= MERCHANT MENU (overworld Merchant): header with portrait + wallet, tabs (Buy / Gold Set / Sell), item cards =================
@@ -6575,6 +6502,5 @@ const LOCK_SVG = '<svg class="lk" viewBox="0 0 10 12" aria-hidden="true" shape-r
 window.addEventListener('load', boot);
 
 </script>
-<script src="/play-auth.js" defer></script>
 </body>
 </html>
