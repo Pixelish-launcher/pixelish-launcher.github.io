@@ -5,12 +5,12 @@
 <style id="betaGateHide">html{visibility:hidden!important}</style>
 <script>
 (function(){
-  var OWNER='xxnoelw', API='https://pixelish-launcher-accounts.knoel99-morcik.workers.dev';
-  function deny(msg){document.addEventListener('DOMContentLoaded',function(){document.body.innerHTML='<div style="font:16px sans-serif;color:#eee;background:#111;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px">'+msg+'</div>';document.getElementById('betaGateHide').remove();});if(document.body){document.body.innerHTML='';}}
+  var ALLOWED=['xxnoelw','testbot02440'], API='https://pixelish-launcher-accounts.knoel99-morcik.workers.dev';
+  function deny(msg){function show(){document.body.innerHTML='<div style="font:16px sans-serif;color:#eee;background:#111;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px">'+msg+'</div>';var h=document.getElementById('betaGateHide');if(h)h.remove();}if(document.readyState==='loading'){if(document.body){document.body.innerHTML='';}document.addEventListener('DOMContentLoaded',show);}else{show();}}
   var t=null;try{t=localStorage.getItem('pl_session_token');}catch(e){}
   if(!t){deny('Beta access only. <a style="color:#7cf" href="/">Log in on the main site</a> first.');return;}
   fetch(API+'/api/me',{headers:{Authorization:'Bearer '+t},credentials:'omit',cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
-    if(j&&j.loggedIn&&String(j.username).toLowerCase()===OWNER){var s=document.getElementById('betaGateHide');if(s)s.remove();}
+    if(j&&j.loggedIn&&ALLOWED.indexOf(String(j.username).toLowerCase())!==-1){var s=document.getElementById('betaGateHide');if(s)s.remove();}
     else deny('Beta access only.');
   }).catch(function(){deny('Could not check access. Try again later.');});
 })();
