@@ -1568,7 +1568,7 @@ const LOOKS = {
   witch: { skin: '#9ab08a', hair: '#2a2a2a', shirt: '#2a5a3a', pants: '#1a3a2a', robe: 1, hat: 'hood', hood: '#1a4a2a', glow: '#a0ff60', style: 'long' },
 };
 const _playerLooks = {};
-LOOKS.godgoblin = { species: 'goblin', skin: '#d8c24a', shirt: '#8a1a1a', pants: '#3a2010', eye: '#fff0a0', style: 'bald', cape: '#ff6a1a' };
+LOOKS.godgoblin = { species: 'goblin', skin: '#6aa84a', shirt: '#f4f0fa', pants: '#f4f0fa', eye: '#f0e040', style: 'bald', robe: 1, shoe: '#c8a040' };
 LOOKS.hellzombie = { species: 'zombie', skin: '#6a4030', hair: '#2a140c', shirt: '#4a1a12', pants: '#2a1410', shoe: '#1a0c08', style: 'long' };
 LOOKS.hellzombie2 = { species: 'zombie', skin: '#8a5038', hair: '#3a2014', shirt: '#5a2418', pants: '#3a1810', shoe: '#1a0c08', style: 'bald' };
 LOOKS.zombie = { species: 'zombie', skin: '#8aa070', hair: '#3a3a2a', shirt: '#5a5a7a', pants: '#3a3a4a', shoe: '#2a2a2a', style: 'long' };
@@ -2487,6 +2487,173 @@ function sprAngel(L, dir, pose, f, wf, wing) {
     // halo
     const hy = 36 - hs.ay + 3 - (pose === 'walk' ? 0 : 0); const hc = '#ffe070', hl = '#fff8c8';
     px(hc, 16, hy, 8, 1); px(hc, 15, hy + 1, 1, 1); px(hc, 24, hy + 1, 1, 1); px(hc, 16, hy + 2, 8, 1); px(hl, 18, hy, 3, 1);
+  }, true);
+}
+
+// Angel Goblin: the approved God Goblin. Angel wings and halo, goblin body.
+// The halo sits 1px higher than an angel's. Left is the right grid mirrored.
+const AG_WING = {'#2a2238':1,'#f5f3ff':1,'#f4f2ff':1,'#bebcc6':1,'#8d8c93':1};
+const AG_DOWN = [
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'...........aaa...............aaa..........',
+'.........aabbba.............abbbaa........',
+'........abbbbbba.ccdddccc..abbbbbba.......',
+'.......abbbbbbbbc........cabbbbbbbba......',
+'.......abbbeeebb.cccccccc.bbbeeebbba......',
+'.......aeeeeeeebffffffffffbbeeeeeeea......',
+'.......aeeeeeeffggggggggggffeeeeeeea......',
+'........eeheefiggggggggggggjfheehee.......',
+'........eeheffggggggggggggggjffehee.......',
+'........kehegfggglmmggglmmgfggfehek.......',
+'........kehegjfgglmmggglmmgfgjfehek.......',
+'........akkkjffggggiiiigggggfjfkkka.......',
+'.........kkkkfffgggnoooongggffkkkk........',
+'.........aaakkfffggjffffgjjffkkaaa........',
+'............kkkfffffffffffffkkk...........',
+'............aaffgffppppppffgffa...........',
+'.............fggjfppppppppfjggf...........',
+'.............fjgjfppppppppfgjjf...........',
+'.............ffgffppqrppppfgff............',
+'..............fffppppppppppfff............',
+'................fssssssssssf..............',
+'................ftsssssssstf..............',
+'................fppqpppppprf..............',
+'...............fppqppppppprrf.............',
+'...............frrrrrrrrrrrrf.............',
+'...............fuuuuuuuuuuuuf.............',
+'................ffffffffffff..............',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................'
+];
+const AG_RIGHT = [
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'............aaa...........................',
+'...........abbba..........................',
+'..........abbbbbaccdddccc.................',
+'.........abbbbbbc........c................',
+'.........abeeeeb.cccccccc.................',
+'.........aeeeeeefffffffff.................',
+'.........aeeegefhhhhhhhhff................',
+'..........geegfihhhhhhhhhhjf..............',
+'..........geeffhhhhhhhhhhhjf..............',
+'..........geeffffjhhhhkllhhhjf............',
+'..........mmefhhfjhhhhkllhhhjf............',
+'..........mmmfjhfhhhhiiihhhhhf............',
+'..........aammfjffhhhhhjffnnhf............',
+'............mmmfffjhhhhhhffff.............',
+'............aaamfffffffffffff.............',
+'...............mffffoooooofff.............',
+'...............fppfooooooofjhf............',
+'...............fppfooooooofhjf............',
+'...............fqpfooorooofhf.............',
+'................ffoooooooooff.............',
+'................fppppppppppf..............',
+'................fqppppppppqf..............',
+'................fpoooooooorf..............',
+'...............fpooooooooorrf.............',
+'...............frrrrrrrrrrrrf.............',
+'...............fssssssssssssf.............',
+'................ffffffffffff..............',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................'
+];
+const AG_UP = [
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................',
+'...........aaa...............aaa..........',
+'.........aabbba.............abbbaa........',
+'........abbbbbba.ccdddccc..abbbbbba.......',
+'.......abbbbbbbba........cabbbbbbbba......',
+'.......abbbeeebb.accccccc.bbbeeebbba......',
+'.......aeeeeeeebbffffffffbbbeeeeeeea......',
+'.......aeeeeeeeebbbgggggbbbeeeeeeeea......',
+'........eeheeheeebbagggabbeeeheehee.......',
+'........eeheeheeeebbgggbbeeeeheehee.......',
+'........ieheeheeheebgggbeeheeheehei.......',
+'........ieheeheeheebgggbeeheeheehei.......',
+'........aiiieheeheeegggeeeheeheiiia.......',
+'.........iiiiiieheeegggeeeheiiiiii........',
+'.........aaaiiiiheehgggheehiiiiaaa........',
+'............iiiiieehfffheeiiiii...........',
+'............aaaiiiehjjjheiiiaaa...........',
+'.............fgaiiihjjjhiiiaggf...........',
+'.............fkgaaiijjjiiaagkkf...........',
+'.............ffgffaijjjiajfgff............',
+'..............fffjjajjjajjjfff............',
+'................fllllllllllf..............',
+'................fmllllllllmf..............',
+'................fjjnjjjjjjof..............',
+'...............fjjnjjjjjjjoof.............',
+'...............foooooooooooof.............',
+'...............fppppppppppppf.............',
+'................ffffffffffff..............',
+'..........................................',
+'..........................................',
+'..........................................',
+'..........................................'
+];
+
+const AG_PAL_DOWN = {a:'#2a2238',b:'#f5f3ff',c:'#ffe070',d:'#fff8c8',e:'#f4f2ff',f:'#170f1d',g:'#6aa84a',h:'#bebcc6',i:'#87b96e',j:'#54863b',k:'#8d8c93',l:'#1e1a26',m:'#f0e040',n:'#3f642c',o:'#f8f4ec',p:'#f4f0fa',q:'#f6f3fb',r:'#aaa8af',s:'#c8a040',t:'#9a7a2c',u:'#7a787d'};
+const AG_PAL_RIGHT = {a:'#2a2238',b:'#f5f3ff',c:'#ffe070',d:'#fff8c8',e:'#f4f2ff',f:'#170f1d',g:'#bebcc6',h:'#6aa84a',i:'#87b96e',j:'#54863b',k:'#1e1a26',l:'#f0e040',m:'#8d8c93',n:'#f8f4ec',o:'#f4f0fa',p:'#c8a040',q:'#9a7a2c',r:'#aaa8af',s:'#7a787d'};
+const AG_PAL_UP = {a:'#2a2238',b:'#f5f3ff',c:'#ffe070',d:'#fff8c8',e:'#f4f2ff',f:'#170f1d',g:'#6aa84a',h:'#bebcc6',i:'#8d8c93',j:'#f4f0fa',k:'#54863b',l:'#c8a040',m:'#9a7a2c',n:'#f6f3fb',o:'#aaa8af',p:'#7a787d'};
+function sprAngelGoblin(dir, pose, f, wf) {
+  const face = dir === 'left' ? 'right' : (dir || 'down');
+  return makeSpr('anggob' + dir + pose + f + (wf ? 1 : 0), 40, 40, 20, 36, () => {
+    const grid = face === 'up' ? AG_UP : face === 'right' ? AG_RIGHT : AG_DOWN;
+    const pal = face === 'up' ? AG_PAL_UP : face === 'right' ? AG_PAL_RIGHT : AG_PAL_DOWN;
+    const bob = pose === 'walk' && (f === 1 || f === 3) ? -1 : 0;
+    const flap = wf ? 2 : 0;
+    const flip = dir === 'left';
+    const paint = (wantWing, dy) => {
+      for (let y = 0; y < 42; y++) {
+        const row = grid[y];
+        for (let x = 0; x < 42; x++) {
+          const ch = row[x]; if (ch === '.') continue;
+          const col = pal[ch]; if (!col) continue;
+          if (!!AG_WING[col] !== wantWing) continue;
+          const fx = flip ? 41 - x : x;
+          const pxX = fx - 1, pxY = y - 1 + dy;
+          if (pxX < 0 || pxY < 0 || pxX > 39 || pxY > 39) continue;
+          px(col, pxX, pxY);
+        }
+      }
+    };
+    if (face !== 'up') paint(true, flap);
+    paint(false, bob);
+    if (face === 'up') paint(true, flap);
   }, true);
 }
 
@@ -5222,6 +5389,15 @@ function entityVisual(e) {
     case 'spider': return { s: sprSpider(Math.floor(t * (e.moving || e.hopT > 0 ? 10 : 2)) % 2), sc, lift: e.lift || 0 };
     case 'wisp': return null;
   }
+  if (e.type === 'godgoblin') {
+    const dx = p ? p.x - e.x : 0, dy = p ? p.y - e.y : 1;
+    const dir = e.moving ? dirTo(e.face < 0 ? -1 : 1, 0) : dirTo(dx, dy);
+    const near = p && Math.hypot(dx, dy) < 30;
+    const pose = near ? 'attack' : e.moving ? 'walk' : 'idle';
+    const ff = pose === 'walk' ? Math.floor(t * 8) % 4 : Math.floor(t * 1.3) % 2;
+    const face = near ? dirTo(dx, dy) : dir;
+    return { s: sprAngelGoblin(face, pose, pose === 'attack' ? 0 : ff, Math.floor(t * 1.4) % 2), sc, dir: face };
+  }
   const lk = LOOKS[e.boss ? BOSS_LOOK[e.boss] : ENEMY_LOOK[e.type]]; if (!lk) return null;
   const dx = p ? p.x - e.x : 0, dy = p ? p.y - e.y : 1; const dir = e.moving ? dirTo(e.face < 0 ? -1 : 1, 0) : dirTo(dx, dy);
   const near = p && Math.hypot(dx, dy) < (e.boss ? 46 : 30) && e.ai !== 'ranged';
@@ -5244,7 +5420,7 @@ function drawEntity(e) {
   if (e.spawnT > 0) { const k = clamp(1 - e.spawnT / 0.35, 0.05, 1); sx *= k; sy *= k; }
   if (e.kind === 'player' && p.atkT > 0) G.translate(Math.round(Math.cos(p.atkAng) * 1.5), Math.round(Math.sin(p.atkAng) * 1.5));
   if (e.windup) G.translate(Math.round(Math.sin(Game.time * 60)), 0);
-  if (e.kind === 'player' && p.ride) { const gs = hspr(LOOKS.godgoblin, p.dir, p.moving ? 'walk' : 'idle', Math.floor((p.walkT || 0) * 9) % 4); G.drawImage(gs.c, Math.round(-gs.ax), Math.round(-gs.ay + 4)); G.translate(0, -9); }
+  if (e.kind === 'player' && p.ride) { const pose = p.moving ? 'walk' : 'idle'; const ff = pose === 'walk' ? Math.floor((p.walkT || 0) * 9) % 4 : Math.floor(Game.time * 1.4) % 2; const gs = sprAngelGoblin(p.dir, pose, ff, Math.floor(Game.time * 1.4) % 2); G.drawImage(gs.c, Math.round(-gs.ax), Math.round(-gs.ay + 3)); G.translate(0, -16); }
   G.translate(0, -Math.round(up));
   if (v.flip) sx = -sx;
   G.scale(sx, sy);
