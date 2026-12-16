@@ -67,7 +67,7 @@ body.intitle .ui-ingame,body.auth-open .ui-ingame{display:none!important}
 #hudRow{display:flex;gap:8px;font-size:14px;font-weight:600;text-shadow:2px 2px 0 var(--ink);align-items:center}
 #hudRow .st{display:flex;align-items:center;gap:2px;white-space:nowrap}
 #clock.souls b{color:#e0ccff;margin-left:2px}#clock.pop{animation:soulpop .45s ease-out}@keyframes soulpop{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
-.soulbal{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:0 0 8px;font-size:17px}.soulbal b{color:#e0ccff;font-size:20px}.soulbal img{width:24px;height:24px}.shopitem.poor .rinfo{opacity:.75}
+.soulbal{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:0 0 8px;font-size:17px}.soulbal b{color:#e0ccff;font-size:20px}.soulbal img{width:24px;height:24px}.shopitem.poor .rinfo{opacity:.75}.wtbal{flex-wrap:wrap;gap:4px;font-size:13px}
 #hotrow{display:flex;align-items:center;margin-top:8px;gap:6px}
 #hotbar{display:flex;gap:3px}
 #hotbar .slotf{width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0}
@@ -210,6 +210,10 @@ body.touch .num{display:none}
 @keyframes arrowL{to{transform:translateX(-4px)}}@keyframes arrowR{to{transform:translateX(4px)}}
 #saveInfo{font-size:14px;color:#cfc4dd;min-height:0;text-shadow:1px 1px 0 var(--ink);margin:-2px 0 4px}
 #saveInfo:empty{display:none}
+#slotRow{display:flex;gap:5px;margin:0 0 4px}
+#slotRow .slotb{flex:1 1 0;min-width:0;margin:0;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+#slotRow .slotb b{font-size:14px;white-space:nowrap}#slotRow .slotb span{font-size:11px;color:#d6cbe4;white-space:nowrap}
+#slotRow .slotb.empty span{opacity:.65}#slotRow .slotb.on{outline:3px solid #ffd84a;outline-offset:1px;filter:brightness(1.15)}#slotRow .slotb.on span{color:#fff3c0}
 #titleHelp{margin-top:10px;padding:6px 8px;text-align:left;max-height:40vh;overflow:auto;touch-action:pan-y}
 #titleHelp h3{color:#ffd84a;margin:8px 0 4px;font-size:16px;text-shadow:2px 2px 0 var(--ink)}
 #confirmNew{display:none;margin:8px 0;padding:6px 8px;font-size:15px}
@@ -416,10 +420,11 @@ body.touch #toasts{bottom:250px}
   <div id="titleCard" class="pf">
   <div id="tagline">Explore the random world!</div>
   <nav id="titleMenu" aria-label="Main menu">
+  <div id="slotRow" role="group" aria-label="Choose a world"></div>
   <button class="pbtn gold tbtn" id="btnContinue">Continue</button>
   <div id="saveInfo"></div>
   <button class="pbtn tbtn" id="btnNew">Start adventure</button>
-  <div id="confirmNew" class="pf">Start a new world? Your saved adventure will be erased.<br><button class="pbtn gold" id="btnYes">Yes, new world</button><button class="pbtn" id="btnNo">Cancel</button></div>
+  <div id="confirmNew" class="pf"><span id="confirmTxt">Start a new world? Your saved adventure will be erased.</span><br><button class="pbtn gold" id="btnYes">Yes, new world</button><button class="pbtn" id="btnNo">Cancel</button></div>
   <button class="pbtn tbtn" id="btnTutorial">Tutorial</button>
   <button class="pbtn tbtn" id="btnSkins">Skins</button>
   <button class="pbtn tbtn" id="btnHelp">How to play</button>
@@ -427,7 +432,7 @@ body.touch #toasts{bottom:250px}
   </nav>
   <div id="titleHelp" class="pf hidden"></div>
   </div>
-  <div id="credit">v8 · random world<span id="keyHint"> · ↑↓ select · Enter start</span></div>
+  <div id="credit">v8 · random world<span id="keyHint"> · ←→ world · ↑↓ select · Enter start</span></div>
 </div></div>
 <div id="skins" class="hidden" role="dialog" aria-modal="true" aria-labelledby="skinsTitle"><div id="skinsBox" class="pf">
   <div id="skinsHead"><span id="skinsTitle">Skins</span><span id="skinsCount"></span><button id="skinsBack" class="pbtn" type="button">Back<span class="key">Esc</span></button></div>
@@ -695,6 +700,13 @@ const SPECIALS = {
   csizma: { n: 'Lava Boots', desc: 'Walk across molten lava.' },
   gyuru: { n: 'The Ring of Power', desc: 'A hell-forged ring. While you carry it: +6 attack and +4 defense.' },
   talizman: { n: 'Emerald Talisman', desc: 'Slowly heals you while you are out of combat.' },
+  wt_magnet: { n: 'Magnet Charm', desc: 'Coins and materials fly to you from much farther away.', trader: 1 },
+  wt_luck: { n: 'Prospector\'s Clover', desc: 'Mining ore in caves sometimes gives 1 extra piece (1 in 3 chance).', trader: 1 },
+  wt_feather: { n: 'Swift Feather', desc: 'You walk 15% faster.', trader: 1 },
+  wt_phoenix: { n: 'Phoenix Feather', desc: 'If you would faint, it burns up and brings you back with full health. Works once, then you can buy a new one.', trader: 1 },
+  wt_fang: { n: 'Ruby Fang', desc: 'Every sword hit heals you a little.', trader: 1 },
+  wt_map: { n: 'Treasure Map', desc: 'Marks every unopened chest of the overworld on your map.', trader: 1 },
+  wt_seal: { n: 'Merchant\'s Seal', desc: 'Merchants pay you 25% more gold for the materials you sell.', trader: 1 },
 };
 // tree/rock data (overworld)
 const CHOP = {
@@ -788,7 +800,7 @@ const CULTURES = {
   dwarf: { biome: BIO.VOLCANO, people: 'Dwarves', style: 'dwarf', vnames: ['Emberdeep', 'Anvilmount', 'Forgehold', 'Flamegate'], names: ['Durin', 'Brokk', 'Thorin', 'Gimra', 'Dvalin', 'Balin', 'Nori', 'Hilde', 'Borka', 'Grimm'] },
   mush: { biome: BIO.JUNGLE, people: 'Shroomfolk', style: 'mushroom', vnames: ['Sporegrove', 'Mushroomton', 'Mistnest', 'Vinehold'], names: ['Morel', 'Puffball', 'Buttoncap', 'Porcini', 'Bolete', 'Morello', 'Saffroncap', 'Staghorn', 'Clove', 'Toadstool'], farm: 1 },
 };
-const ROLE_NAME = { elder: 'Village Elder', merchant: 'Merchant', craftsman: 'Craftsman', woodcutter: 'Woodcutter', farmer: 'Farmer', miner: 'Miner', guard: 'Guard', kid: 'Child', villager: 'Villager' };
+const ROLE_NAME = { trader: 'Wandering Trader', elder: 'Village Elder', merchant: 'Merchant', craftsman: 'Craftsman', woodcutter: 'Woodcutter', farmer: 'Farmer', miner: 'Miner', guard: 'Guard', kid: 'Child', villager: 'Villager' };
 const LINES = {
   elder: ['There used to be peace in this land...', 'Rare treasures hide deep in the caves.', 'Watch yourself! More monsters come out at night.'],
   merchant: ['Have a look! I have good wares.', 'Bring me ore and materials and I will buy them!', 'Buying a tool, or selling something?'],
@@ -1376,6 +1388,14 @@ function genIcons() {
   mkI('sp_csizma', () => { px('#24152e', 3, 2, 6, 10); px('#24152e', 3, 10, 11, 4); px('#8a64c0', 4, 3, 2, 7); px('#ff4a62', 9, 11, 3, 2); px('#ff8a2a', 3, 14, 11, 1); });
   mkI('sp_talizman', () => { px('#d8b040', 7, 0, 2, 4); px('#d8b040', 4, 4, 8, 9); px('#1aa048', 5, 5, 6, 7); px('#7dffa0', 6, 6, 2, 2); });
   mkI('sp_gyuru', () => { px('#ffd84a', 3, 6, 10, 3); px('#c89a20', 3, 8, 10, 1); px('#ff4a62', 6, 4, 4, 3); px('#fff0a0', 7, 4, 2, 1); px('#8ef0ff', 4, 6, 1, 2); });
+  mkI('sp_wt_magnet', () => { px('#d83a3a', 2, 2, 4, 9); px('#d83a3a', 10, 2, 4, 9); px('#d83a3a', 2, 9, 12, 4); px('#ff8a8a', 3, 3, 1, 6); px('#a82a2a', 4, 12, 8, 1); px('#e8e8f0', 2, 0, 4, 2); px('#e8e8f0', 10, 0, 4, 2); px('#ffffff', 7, 5, 1, 1); px('#ffe080', 8, 3, 1, 1); });
+  mkI('sp_wt_luck', () => { px('#2e8a2a', 7, 9, 2, 6); px('#3fbf4a', 3, 3, 5, 5); px('#3fbf4a', 8, 3, 5, 5); px('#3fbf4a', 3, 7, 5, 4); px('#3fbf4a', 8, 7, 5, 4); px('#8af09a', 4, 4, 2, 2); px('#8af09a', 9, 4, 2, 2); px('#1f6a22', 7, 3, 2, 8); px('#3ac8e8', 7, 7, 2, 2); });
+  mkI('sp_wt_feather', () => { for (let i = 0; i < 11; i++) { px('#e8f4ff', 3 + i, 13 - i, 2, 1); px('#9ad0ff', 2 + i, 12 - i, 1, 1); px('#ffffff', 5 + i, 13 - i, 1, 1); } px('#6a5a4a', 1, 14, 3, 1); px('#3ac8e8', 12, 2, 2, 2); });
+  mkI('sp_wt_phoenix', () => { for (let i = 0; i < 11; i++) { px('#ff6a1a', 3 + i, 13 - i, 2, 1); px('#ffd040', 2 + i, 12 - i, 1, 1); px('#c8280a', 5 + i, 13 - i, 1, 1); } px('#ffd040', 12, 0, 2, 3); px('#fff4b0', 13, 1, 1, 1); px('#6a2a1a', 1, 14, 3, 1); });
+  mkI('sp_wt_fang', () => { px('#f4ecd8', 5, 1, 6, 4); px('#f4ecd8', 6, 5, 4, 5); px('#f4ecd8', 7, 10, 2, 3); px('#c8bca8', 9, 3, 1, 8); px('#c8102e', 6, 2, 4, 2); px('#ff8094', 6, 2, 2, 1); px('#c8102e', 7, 13, 2, 2); });
+  mkI('sp_wt_map', () => { px('#e8d4a0', 2, 2, 12, 12); px('#c8b080', 2, 13, 12, 1); px('#c8b080', 13, 2, 1, 12); px('#8a6a3a', 4, 5, 2, 1); px('#8a6a3a', 7, 7, 2, 1); px('#8a6a3a', 5, 10, 2, 1); px('#d83a3a', 10, 9, 1, 1); px('#d83a3a', 11, 10, 1, 1); px('#d83a3a', 11, 8, 1, 1); px('#d83a3a', 9, 10, 1, 1); px('#2a6ad0', 3, 3, 3, 1); });
+  mkI('sp_wt_seal', () => { px('#c89a20', 3, 3, 10, 10); px('#ffd84a', 4, 4, 8, 8); px('#fff0a0', 5, 5, 3, 2); px('#b8862a', 7, 7, 2, 3); px('#c8102e', 4, 12, 3, 4); px('#c8102e', 9, 12, 3, 4); });
+  mkI('ui_trader', () => { px('#7a5434', 3, 5, 10, 9); px('#9a7048', 4, 6, 8, 3); px('#5a3a22', 3, 13, 10, 1); px('#5a3a22', 6, 2, 4, 1); px('#5a3a22', 5, 3, 1, 3); px('#5a3a22', 10, 3, 1, 3); px('#3ac8e8', 6, 9, 2, 2); px('#ff4a62', 9, 9, 2, 2); px('#4ae07a', 7, 11, 2, 2); });
   mkI('r_gyuruero', () => { px('#ffd84a', 4, 5, 8, 6); px('#c89a20', 4, 10, 8, 1); px('#ff4a62', 6, 2, 4, 4); px('#fff4b0', 7, 3, 2, 1); });
   mkI('r_burnt', () => { px('#2a1810', 3, 4, 10, 8); px('#4a2a18', 4, 5, 8, 6); px('#1a0c08', 3, 10, 10, 2); px('#ff6a1a', 6, 6, 2, 2); px('#ffd060', 9, 7, 1, 1); });
   mkI('gold', () => { px('#b8862a', 3, 3, 10, 10); px('#ffd84a', 3, 3, 9, 9); px('#fff4b0', 5, 5, 2, 2); px('#b8862a', 7, 6, 2, 4); });
@@ -3618,7 +3638,13 @@ function hellZoneAt(m, x, y) { if (!m || !m.zone) return 0; const tx = Math.floo
 const hellFloorAt = (m, i) => m.zone && m.zone[i] >= 10 ? T.HCAVEF : T.HGROUND;
 
 // ================= GAME STATE & LOGIC (v2) =================
-const SAVE_KEY = 'realmquest_v2_save';
+const SAVE_SLOTS = 5, SLOT_KEY = 'realmquest_slot';
+const slotKey = i => i <= 1 ? 'realmquest_v2_save' : 'realmquest_v2_save_s' + i;
+let SAVE_SLOT = Math.min(SAVE_SLOTS, Math.max(1, parseInt(storeGet(SLOT_KEY), 10) || 1));
+let SAVE_KEY = slotKey(SAVE_SLOT);
+function readSlot(i) { const s = storeGet(slotKey(i)); if (!s) return null; try { const d = JSON.parse(s); return d && d.v === 2 ? d : null; } catch (e) { return null; } }
+function setSlot(i) { SAVE_SLOT = ((i - 1 + SAVE_SLOTS) % SAVE_SLOTS) + 1; SAVE_KEY = slotKey(SAVE_SLOT); storeSet(SLOT_KEY, String(SAVE_SLOT)); }
+function allSlots() { const a = []; for (let i = 1; i <= SAVE_SLOTS; i++) a.push(readSlot(i)); return a; }
 const DAY_LEN = 480;
 const Game = {
   state: 'title', mode: 'over', world: null, cave: null, p: null, enemies: [], shots: [], pickups: [], parts: [], floats: [], npcs: [], amb: [], fx: [], trail: [],
@@ -3692,7 +3718,7 @@ function updatePlayer(dt) {
   if (Input.hit('mount')) toggleMount();
   let vx, vy;
   if (p.dashT > 0) { p.dashT -= dt; vx = p.dvx; vy = p.dvy; p.trailT = (p.trailT || 0) - dt; if (p.trailT <= 0) { p.trailT = 0.03; try { Game.trail.push({ s: entityVisual(p).s, x: p.x, y: p.y, t: 0 }); } catch (er) { } } }
-  else { const spd = (p.atkT > 0 ? 50 : 76) * ml * (p.ride ? 1.65 : 1) * (inHell() ? (p.slowK || 1) : 1); vx = mx / (ml || 1) * spd; vy = my / (ml || 1) * spd; }
+  else { const spd = (p.atkT > 0 ? 50 : 76) * ml * (p.ride ? 1.65 : 1) * (inHell() ? (p.slowK || 1) : 1) * (Game.specials.wt_feather && !p.ride ? 1.15 : 1); vx = mx / (ml || 1) * spd; vy = my / (ml || 1) * spd; }
   vx += p.kbx; vy += p.kby; const kd = Math.max(0, 1 - dt * 9); p.kbx *= kd; p.kby *= kd;
   moveEnt(p, vx * dt, vy * dt, m);
   if (p.moving) p.walkT += dt;
@@ -3705,6 +3731,7 @@ function updatePlayer(dt) {
       if (d > 22 + e.r) continue; if (d > 9 && Math.abs(angDiff(Math.atan2(dy, dx), p.atkAng)) > 1.3) continue;
       p.hitSet.add(e); let dmg = pAtk(p) * rr(0.85, 1.15); const crit = Math.random() < 0.1; if (crit) dmg *= 1.8;
       hurtEnemy(e, Math.max(1, Math.round(dmg)), Math.atan2(dy, dx), crit);
+      if (Game.specials.wt_fang && p.hp > 0 && p.hp < pMaxHp(p)) { const hl = Math.max(1, Math.round(dmg * 0.06)); p.hp = Math.min(pMaxHp(p), p.hp + hl); floatText(p.x + rr(-4, 4), p.y - 26, '+' + hl, '#ff8094'); }
     }
   }
   // healing: villages + talisman
@@ -3774,7 +3801,9 @@ function toolSwing(tg) {
 }
 function breakTarget(tg) {
   const m = curMap(); const hx = tg.tx * 16 + 8, hy = tg.ty * 16 + 10;
-  for (const r in tg.d.drop) { const [a, b] = tg.d.drop[r]; const n = ri(a, b) + (r === 'fa' && Game.p.axe >= 0 && AXES[Game.p.axe].pow >= 4 ? 1 : 0); for (let k = 0; k < n; k++) Game.pickups.push({ kind: 'res', res: r, amt: 1, x: hx + rr(-4, 4), y: hy, vx: rr(-50, 50), vy: rr(-60, -20), t: 0 }); }
+  for (const r in tg.d.drop) { const [a, b] = tg.d.drop[r]; let n = ri(a, b) + (r === 'fa' && Game.p.axe >= 0 && AXES[Game.p.axe].pow >= 4 ? 1 : 0);
+    if (tg.ore && Game.specials.wt_luck && Math.random() < 0.34) { n++; floatText(hx, hy - 22, '🍀 +1 ' + RES[r].n, '#8af09a'); }
+    for (let k = 0; k < n; k++) Game.pickups.push({ kind: 'res', res: r, amt: 1, x: hx + rr(-4, 4), y: hy, vx: rr(-50, 50), vy: rr(-60, -20), t: 0 }); }
   if (m.kind === 'over') {
     if (TREE_OBJ[tg.o]) { m.obj[tg.i] = O.STUMP; Game.regrow.push({ i: tg.i, o: tg.o, t: Game.time + 240 }); SFX.play('fall'); for (let i = 0; i < 14; i++) addPart(hx + rr(-10, 10), hy - rr(8, 28), rr(-30, 30), rr(-20, 20), 0.8, i % 2 ? '#3f9a45' : '#2a6a2e', 2); }
     else { m.obj[tg.i] = 0; Game.regrow.push({ i: tg.i, o: tg.o, t: Game.time + 300 }); SFX.play('break'); }
@@ -3817,7 +3846,14 @@ function gainXp(n) {
   const p = Game.p; p.xp += n;
   while (p.xp >= xpNeed(p.level)) { p.xp -= xpNeed(p.level); p.level++; p.hp = pMaxHp(p); SFX.play('level'); UI.toast('⭐ Level up! You are now level ' + p.level + '!', 'gold'); Game.fx.push({ k: 'ring', x: p.x, y: p.y - 8, t: 0, life: 0.7, col: '#ffe070' }); for (let i = 0; i < 24; i++) addPart(p.x, p.y - 8, rr(-60, 60), rr(-90, -20), 0.9, pick(['#ffe070', '#ffffff', '#ffb040']), 2); saveGame(); }
 }
-function playerDie() { if (Game.tutorial) { const p = Game.p; p.hp = pMaxHp(p); p.inv = 1.2; UI.toast('Practice knock-down. You are back on your feet.', 'warn'); return; } SFX.play('die'); Game.state = 'dead'; for (let i = 0; i < 20; i++) addPart(Game.p.x, Game.p.y - 8, rr(-60, 60), rr(-80, 0), 0.8, '#ff6060', 2); setTimeout(() => UI.showDeath(), 600); }
+function playerDie() {
+  if (!Game.tutorial && Game.specials && Game.specials.wt_phoenix) {
+    const p = Game.p; delete Game.specials.wt_phoenix; p.hp = pMaxHp(p); p.inv = 2; p.burn = 0; Game.shake = Math.max(Game.shake, 4); SFX.play('level');
+    floatText(p.x, p.y - 26, '🔥 Phoenix Feather!', '#ffd040', true); UI.toast('🔥 Your Phoenix Feather burned up and saved you! A Wandering Trader can sell you a new one.', 'gold');
+    Game.fx.push({ k: 'ring', x: p.x, y: p.y - 8, t: 0, life: 0.8, col: '#ff9a3a' }); for (let i = 0; i < 30; i++) addPart(p.x + rr(-8, 8), p.y - rr(0, 20), rr(-60, 60), rr(-110, -20), 1, pick(['#ffd040', '#ff6a1a', '#fff4b0']), 2);
+    saveGame(); return;
+  }
+  if (Game.tutorial) { const p = Game.p; p.hp = pMaxHp(p); p.inv = 1.2; UI.toast('Practice knock-down. You are back on your feet.', 'warn'); return; } SFX.play('die'); Game.state = 'dead'; for (let i = 0; i < 20; i++) addPart(Game.p.x, Game.p.y - 8, rr(-60, 60), rr(-80, 0), 0.8, '#ff6060', 2); setTimeout(() => UI.showDeath(), 600); }
 function respawn() {
   const p = Game.p; const lost = Math.floor(p.gold * 0.2); p.gold -= lost; p.hp = pMaxHp(p); p.inv = 1.5;
   transition(() => {
@@ -3933,11 +3969,11 @@ function updShots(dt) {
   Game.shots = Game.shots.filter(s => s.life > 0);
 }
 function updPickups(dt) {
-  const p = Game.p, m = curMap();
+  const p = Game.p, m = curMap(); const mr = Game.specials && Game.specials.wt_magnet ? 150 : 60;
   for (const k of Game.pickups) {
     k.t += dt; const dx = p.x - k.x, dy = (p.y - 6) - k.y, d = Math.hypot(dx, dy);
-    if (k.t > 0.35 && d < 60) { k.vx = dx / d * 170; k.vy = dy / d * 170; } else { const f = Math.max(0, 1 - dt * 4); k.vx *= f; k.vy *= f; }
-    const nx = k.x + k.vx * dt, ny = k.y + k.vy * dt; if (!solidAt(m, Math.floor(nx / 16), Math.floor(ny / 16)) || d < 60) { k.x = nx; k.y = ny; }
+    if (k.t > 0.35 && d < mr) { const sp = d < 60 ? 170 : 240; k.vx = dx / d * sp; k.vy = dy / d * sp; } else { const f = Math.max(0, 1 - dt * 4); k.vx *= f; k.vy *= f; }
+    const nx = k.x + k.vx * dt, ny = k.y + k.vy * dt; if (!solidAt(m, Math.floor(nx / 16), Math.floor(ny / 16)) || d < mr) { k.x = nx; k.y = ny; }
     if (d < 9 && k.t > 0.25) {
       k.dead = true;
       if (k.kind === 'gold') { const g = goldGain(k.amt); p.gold += g; SFX.play('coin'); if (g > k.amt) floatText(p.x, p.y - 24, '+' + g, '#ffd84a'); }
@@ -4049,6 +4085,7 @@ function nextTask(n) {
   }
 }
 function updNpc(n, dt) {
+  if (n.role === 'trader') return updTrader(n, dt);
   if (n.stay) { n.moving = false; n.task = null; const p = Game.p; if (p && Math.hypot(p.x - n.x, p.y - n.y) < 70) { const dx = p.x - n.x, dy = p.y - n.y; n.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); } return; }
   const W = Game.world; if (n.bubbleT > 0) n.bubbleT -= dt;
   if (n.inside) { if (!isNight()) { n.inside = false; n.x = n.home.x * 16 + 8; n.y = n.home.y * 16 + 12; n.task = null; } else return; }
@@ -4179,6 +4216,7 @@ function npcMarker(n) {
 }
 function npcChoices(n) { const c = []; if (n.craft) c.push({ label: '🔨 Craft', fn: () => UI.openCraft(n) }); if (n.shop) c.push({ label: '🛒 Buy / Sell', fn: () => UI.openShop(n) }); c.push({ label: 'Goodbye!', fn: () => UI.closeDialog() }); return c; }
 function talkTo(n) {
+  if (n.role === 'trader') return traderTalk(n);
   SFX.play('ui'); n.task = null; n.anim = null;
   for (const qid in Game.qdefs) { const q = Game.qdefs[qid], st = Game.quests[qid]; if (st && st.state === 'active' && (q.turnIn || q.giver) === n.id && questComplete(qid)) return completeQuest(qid, n); }
   for (const qid in Game.qdefs) { const q = Game.qdefs[qid]; if (q.giver === n.id && questAvailable(qid)) return UI.dialog(n, q.offer, [{ label: (q.main ? '⭐ ' : '📜 ') + 'Accept: ' + q.title, fn: () => { acceptQuest(qid); UI.closeDialog(); } }, ...npcChoices(n).slice(0, -1), { label: 'Maybe later', fn: () => UI.closeDialog() }], q.main ? 'Main quest' : 'Quest'); }
@@ -4225,7 +4263,108 @@ function buyItem(n, k) {
   if (GEAR[it.k]) { giveGear(it.k, it.t); UI.toast('🛒 Bought: ' + toolName(it.k, it.t) + '!', 'gold'); } else if (it.k === 'potion') p.potions++;
   saveGame();
 }
-function sellRes(k, all) { const n = Game.inv[k] || 0; if (!n) return; const c = all ? n : 1; Game.inv[k] -= c; Game.p.gold += c * RES[k].price; SFX.play('coin'); }
+const sellMul = () => Game.specials && Game.specials.wt_seal ? 1.25 : 1;
+const sellValue = (k, c) => Math.round(c * RES[k].price * sellMul());
+function sellRes(k, all) { const n = Game.inv[k] || 0; if (!n) return; const c = all ? n : 1; Game.inv[k] -= c; Game.p.gold += sellValue(k, c); SFX.play('coin'); }
+
+// ================= WANDERING TRADERS (overworld) =================
+const WANDER_SHOP = [
+  { id: 'wt_magnet', need: { vas: 8, arany: 3 } },
+  { id: 'wt_luck', need: { smaragd: 3, zafir: 3 } },
+  { id: 'wt_feather', need: { gyemant: 2, arany: 4 } },
+  { id: 'wt_fang', need: { rubin: 4, vas: 4 } },
+  { id: 'wt_map', need: { zafir: 2, smaragd: 2, vas: 5 } },
+  { id: 'wt_seal', need: { arany: 6, gyemant: 1 } },
+  { id: 'wt_phoenix', need: { rubin: 3, gyemant: 2 }, again: 1 },
+];
+const TRADER_GEMS = ['vas', 'arany', 'smaragd', 'zafir', 'gyemant', 'rubin'];
+const TRADER_NAMES = ['Zoltan', 'Marigold', 'Barnaby', 'Yusuf', 'Ilka', 'Fenwick', 'Odessa', 'Tamsin', 'Bertalan', 'Rosalind', 'Kasimir', 'Juniper'];
+const TRADER_BUBBLES = ['Rare wares!', 'Gems for treasures!', 'Fine goods here!', 'Psst, adventurer!', 'Ore and gems only!', 'From faraway lands...', 'Shiny things!'];
+const TRADER_LINES = [
+  'Back again? I only stay in one place for a little while, so look closely!',
+  'Iron, gold, emerald, sapphire, diamond, ruby... show me what you dug up!',
+  'These treasures come from lands beyond the map. No village shop has them!',
+  'Gold coins? Bah! Gold is heavy. Gems are light — that is why I trade only for ore and gems.',
+  'The road is long and my pack is heavy. Lighten it a little, adventurer!',
+];
+const TRADER_LOOKS = [
+  { skin: '#e0b088', hair: '#5a3a1a', shirt: '#2e7a7a', pants: '#4a3a2a', robe: 1, hat: 'hood', hood: '#d8a040', cape: '#7a5434', beard: 1 },
+  { skin: '#c8946a', hair: '#1a1a1a', shirt: '#7a2e6a', pants: '#3a3a3a', robe: 1, hat: 'turban', turb: '#e0c040', cape: '#2e5a8a' },
+  { skin: '#f0c8a0', hair: '#c0602a', shirt: '#3a6a3a', pants: '#5a4a3a', hat: 'hood', hood: '#8a3a2a', cape: '#5a3a1a' },
+  { skin: '#a8704a', hair: '#e8e8e8', shirt: '#5a3a8a', pants: '#4a3a2a', robe: 1, hat: 'wizard', hood: '#2e6a7a', beard: 1, cape: '#8a6a2a' },
+];
+const traderMax = () => Math.max(2, Math.round(Game.world.w / 100));
+const tradersNow = () => Game.npcs.filter(n => n.role === 'trader');
+function traderSpotOk(W, tx, ty) {
+  if (tx < 5 || ty < 5 || tx >= W.w - 5 || ty >= W.h - 5) return false;
+  if (solidAt(W, tx, ty) || solidAt(W, tx + 1, ty) || solidAt(W, tx - 1, ty) || solidAt(W, tx, ty - 1) || solidAt(W, tx, ty + 1)) return false;
+  return !nearVillage(tx, ty, 16) && !nearStruct(tx, ty, 4);
+}
+function spawnTrader(nearPlayer) {
+  const W = Game.world, p = Game.p, ptx = Math.floor(p.x / 16), pty = Math.floor((p.y - 4) / 16);
+  for (let k = 0; k < 60; k++) {
+    let tx, ty;
+    if (nearPlayer) { const a = rr(0, 6.283), d = rr(20, 28); tx = Math.floor(ptx + Math.cos(a) * d); ty = Math.floor(pty + Math.sin(a) * d); }
+    else { tx = ri(6, W.w - 7); ty = ri(6, W.h - 7); if (Math.hypot(tx - ptx, ty - pty) < 30) continue; }
+    if (!traderSpotOk(W, tx, ty)) continue;
+    if (tradersNow().some(n => Math.hypot(n.x / 16 - tx, n.y / 16 - ty) < 40)) continue;
+    if (nearPlayer && !findPath(W, ptx, pty, tx, ty)) continue;
+    Game.wt.n++; const id = 'wtrader_' + Game.wt.n;
+    const used = tradersNow().map(n => n.name), name = pick(TRADER_NAMES.filter(x => !used.includes(x)));
+    const n = { kind: 'npc', id, name, role: 'trader', trader: 1, v: { id, name: 'Wandering Trader', cx: tx, cy: ty, culture: 'human' }, look: pick(TRADER_LOOKS), x: tx * 16 + 8, y: ty * 16 + 12, hx: tx * 16 + 8, hy: ty * 16 + 12, home: { x: tx, y: ty }, hw: 4, hh: 4, r: 5, hgt: 15, dir: 'down', task: null, path: null, t: 0, walkT: 0, moving: false, sc: 1, inside: false, bubble: null, bubbleT: 0, carry: 'pack', anim: null, animT: 0, stuck: 0, bT: rr(3, 8), shop: null, craft: null, ax: tx, ay: ty, waitT: rr(1, 4), life: rr(480, 840), spd: rr(18, 24) };
+    Game.npcs.push(n); return n;
+  }
+  return null;
+}
+function traderTick(dt) {
+  if (Game.tutorial || Game.mode !== 'over' || !Game.world || !Game.npcs || !Game.p) return;
+  const W = Game.world, p = Game.p;
+  if (!Game.wt || Game.wt.w !== W || Game.wt.list !== Game.npcs) Game.wt = { w: W, list: Game.npcs, n: 0, t: 0, init: 0 };
+  const S = Game.wt;
+  if (!S.init) { S.init = 1; for (let i = 0; i < traderMax(); i++) spawnTrader(false); S.t = rr(60, 150); return; }
+  for (const n of tradersNow()) { n.life -= dt; if (n.life <= 0 && Math.hypot(p.x - n.x, p.y - n.y) > 26 * 16 && UI.shopNpc !== n) Game.npcs.splice(Game.npcs.indexOf(n), 1); }
+  if (tradersNow().length < traderMax()) { S.t -= dt; if (S.t <= 0) { S.t = rr(60, 150); spawnTrader(Math.random() < 0.45); } }
+}
+function updTrader(n, dt) {
+  const W = Game.world, p = Game.p; if (n.bubbleT > 0) n.bubbleT -= dt; n.bT -= dt;
+  n.v.cx = n.x / 16; n.v.cy = n.y / 16;
+  const dp = Math.hypot(p.x - n.x, p.y - n.y);
+  if (!n.seen && dp < 13 * 16) { n.seen = 1; say(n, 'Over here, adventurer!', 3); if (!Game.wt.toldT || Game.time - Game.wt.toldT > 120) { Game.wt.toldT = Game.time; UI.toast('🎒 A Wandering Trader is nearby! They trade rare items for ore and gems.', 'gold'); } }
+  if (dp < 44 && p.hp > 0 && Game.state === 'play') { n.moving = false; n.dir = dirTo(p.x - n.x, p.y - n.y); if (n.bT <= 0) { n.bT = rr(8, 15); say(n, pick(TRADER_BUBBLES)); } return; }
+  if (n.bT <= 0) { n.bT = rr(10, 22); if (dp < 220 && Math.random() < 0.6) say(n, pick(TRADER_BUBBLES)); }
+  if (!n.path || !n.path.length) {
+    n.moving = false; n.waitT -= dt; if (n.waitT > 0) return;
+    const tx0 = Math.floor(n.x / 16), ty0 = Math.floor((n.y - 4) / 16);
+    if (Math.random() < 0.35) for (let k = 0; k < 8; k++) { const a = rr(0, 6.283), ax = Math.round(n.ax + Math.cos(a) * 10), ay = Math.round(n.ay + Math.sin(a) * 10); if (traderSpotOk(W, ax, ay)) { n.ax = ax; n.ay = ay; break; } }
+    n.path = null;
+    for (let k = 0; k < 8; k++) { const gx = n.ax + ri(-7, 7), gy = n.ay + ri(-7, 7); if (Math.hypot(gx - tx0, gy - ty0) < 3 || solidAt(W, gx, gy) || nearVillage(gx, gy, 14) || nearStruct(gx, gy, 2)) continue; n.path = findPath(W, tx0, ty0, gx, gy); if (n.path) break; }
+    n.waitT = rr(4, 10); n.stuck = 0; if (!n.path) { n.waitT = 2; n.ax = tx0; n.ay = ty0; } return;
+  }
+  const nx = n.path[0], gx = nx.x * 16 + 8, gy = nx.y * 16 + 12, dx = gx - n.x, dy = gy - n.y, d = Math.hypot(dx, dy);
+  if (d < 2.5) { n.path.shift(); return; }
+  const sp = n.spd * (dp < 200 ? 0.7 : 1); const ox = n.x, oy = n.y; moveEnt(n, dx / d * sp * dt, dy / d * sp * dt, W);
+  const mv = Math.hypot(n.x - ox, n.y - oy); n.moving = mv > 0.05; if (n.moving) { n.walkT += dt; n.dir = dirTo(dx, dy); }
+  n.stuck = mv < sp * dt * 0.3 ? (n.stuck || 0) + dt : 0;
+  if (n.stuck > 1.5) { if (dp > 260) { n.x = gx; n.y = gy; n.path.shift(); } else n.path = null; n.stuck = 0; }
+}
+function traderTalk(n) {
+  SFX.play('ui'); const p = Game.p; n.path = null; n.moving = false; n.dir = dirTo(p.x - n.x, p.y - n.y); n.bubbleT = 0;
+  n.life = Math.max(n.life, 120);
+  const first = !Game.metTrader; Game.metTrader = 1; const mins = Math.max(2, Math.round(n.life / 60));
+  const txt = (first ? `Well met! I am ${n.name}, a Wandering Trader. I travel from land to land with rare treasures that no village shop has.\n\nI do not take gold — I trade only for ore and gems: iron, gold, emerald, sapphire, diamond, and ruby.` : pick(TRADER_LINES)) + `\n\n🎒 I will stay around here for about ${mins} more minutes.`;
+  UI.dialog(n, txt, [{ label: '💎 Trade', fn: () => UI.openTraderShop(n) }, { label: 'Goodbye!', fn: () => UI.closeDialog() }], 'Wandering Trader');
+}
+function traderBuy(i) {
+  const it = WANDER_SHOP[i]; if (!it) return; const sp = SPECIALS[it.id];
+  if (Game.specials[it.id]) { nag('You already have this!'); return; }
+  if (!canCraft(it)) { nag('You do not have enough ore and gems.'); SFX.play('hurt'); return; }
+  for (const k in it.need) Game.inv[k] -= it.need[k];
+  Game.specials[it.id] = true; SFX.play('coin'); SFX.play('craft');
+  UI.toast('🎒 You traded for: ' + sp.n + '!', 'gold');
+  if (it.id === 'wt_map') UI.toast('🗺️ Every unopened chest now shows on your map!', 'quest');
+  const n = UI.shopNpc; if (n) { say(n, pick(['Pleasure doing business!', 'A fine choice!', 'Use it well!', 'Hehe, a good trade!'])); for (let k = 0; k < 16; k++) addPart(n.x, n.y - 14, rr(-60, 60), rr(-90, -20), 0.7, pick(['#5ae0ff', '#ff6a8a', '#7cff8a', '#ffd860']), 2); }
+  saveGame();
+}
 
 // ---------- interaction ----------
 function findInteract() {
@@ -4403,7 +4542,7 @@ function update(dt) {
   updatePlayer(dt); fireSetFx(); goldSetFx();
   if (Game.state !== 'play') return;
   if (Game.mode === 'over') { for (const n of Game.npcs) { if (Math.abs(n.v.cx * 16 - p.x) < 700 && Math.abs(n.v.cy * 16 - p.y) < 700) updNpc(n, dt); } }
-  spawnTick(dt); structTick(dt); raidTick(dt);
+  spawnTick(dt); structTick(dt); raidTick(dt); traderTick(dt);
   if (Game.mode === 'cave') { const kk = Game.cave.cave.kind; if (kk === 'temple') templeTick(dt); else if (kk === 'dungeon') dungeonTick(dt); else if (kk === 'hell') hellTick(dt); }
   for (const e of Game.enemies) if (!e.dead) updEnemy(e, dt, m);
   updHazards(dt);
@@ -4530,7 +4669,7 @@ function structKilled(e) {
 function banditTarget(e) {
   const p = Game.p; const R = e.tgt ? e.aggroR * 1.8 : e.aggroR; let best = null, bd = R;
   if (p.hp > 0) { const d = Math.hypot(p.x - e.x, p.y - e.y); if (d < bd) { bd = d * 0.9; best = p; } }
-  if (Game.mode === 'over') for (const n of Game.npcs) { if (n.inside || n.ko > 0) continue; const d = Math.hypot(n.x - e.x, n.y - e.y); if (d < bd) { bd = d; best = n; } }
+  if (Game.mode === 'over') for (const n of Game.npcs) { if (n.inside || n.ko > 0 || n.role === 'trader') continue; const d = Math.hypot(n.x - e.x, n.y - e.y); if (d < bd) { bd = d; best = n; } }
   return best;
 }
 function updStructAI(e, dt, m, dx, dy, d) {
@@ -5456,7 +5595,7 @@ function drawEntity(e) {
   if (e.kind === 'player' && v.aura) { const cols = v.aura, tt = Game.time; for (let i = 0; i < cols.length + 3; i++) { const a = tt * 2.4 + i * 0.95; G.fillStyle = cols[i % cols.length]; G.globalAlpha = 0.85; G.fillRect(Math.round(Math.cos(a) * (6 + (i % 3))), Math.round(-14 + Math.sin(a * 1.7) * 8), 1, 1); } G.globalAlpha = 1; }
   if (v.crown) { const cs = sprCrown(); G.drawImage(cs.c, -cs.ax, -cs.ay - 12 - (v.s === undefined ? 0 : 0)); }
   if (e.kind === 'player' && p.atkT <= 0 && p.dir === 'up') drawWeapon('sword', SWORDS[p.sword].m, -3, -15, 1.15);
-  if (e.kind === 'npc') { if (e.anim && e.anim !== 'arrange' && e.dir !== 'up') drawNpcTool(e); if (e.carry) { const cy = -26; if (e.carry === 'log') { G.fillStyle = OUTLINE; G.fillRect(-6, cy - 1, 12, 6); G.fillStyle = '#7a4e28'; G.fillRect(-5, cy, 10, 4); G.fillStyle = '#9a6a3a'; G.fillRect(-5, cy, 10, 1); G.fillStyle = '#d8b080'; G.fillRect(4, cy, 2, 4); G.fillStyle = '#b08a58'; G.fillRect(5, cy + 1, 1, 2); } else { G.fillStyle = OUTLINE; G.fillRect(-4, cy - 1, 8, 7); G.fillStyle = '#8a857c'; G.fillRect(-3, cy, 6, 5); G.fillStyle = '#a39e94'; G.fillRect(-3, cy, 3, 2); } } }
+  if (e.kind === 'npc') { if (e.anim && e.anim !== 'arrange' && e.dir !== 'up') drawNpcTool(e); if (e.carry) { const cy = -26; if (e.carry === 'log') { G.fillStyle = OUTLINE; G.fillRect(-6, cy - 1, 12, 6); G.fillStyle = '#7a4e28'; G.fillRect(-5, cy, 10, 4); G.fillStyle = '#9a6a3a'; G.fillRect(-5, cy, 10, 1); G.fillStyle = '#d8b080'; G.fillRect(4, cy, 2, 4); G.fillStyle = '#b08a58'; G.fillRect(5, cy + 1, 1, 2); } else if (e.carry === 'pack') { const by = cy - 2 + (e.moving ? Math.floor(e.walkT * 7) % 2 : 0); G.fillStyle = OUTLINE; G.fillRect(-6, by - 1, 12, 9); G.fillStyle = '#8a5a2a'; G.fillRect(-5, by, 10, 7); G.fillStyle = '#a8763a'; G.fillRect(-5, by, 10, 2); G.fillStyle = '#5a3a1a'; G.fillRect(-1, by - 2, 2, 2); G.fillStyle = '#5ae0ff'; G.fillRect(-3, by + 3, 2, 2); G.fillStyle = '#ff5a7a'; G.fillRect(1, by + 4, 2, 2); G.fillStyle = '#ffe080'; G.fillRect(-3, by + 3, 1, 1); } else { G.fillStyle = OUTLINE; G.fillRect(-4, cy - 1, 8, 7); G.fillStyle = '#8a857c'; G.fillRect(-3, cy, 6, 5); G.fillStyle = '#a39e94'; G.fillRect(-3, cy, 3, 2); } } }
   if (v.weapon && v.dir !== 'up') drawEnemyWeapon(e, v);
   if (sink > 0) { G.restore(); G.globalAlpha = 1; if (e.type === 'serpent') { const t2 = Game.time + e.t; G.strokeStyle = '#ffd060'; G.lineWidth = 1; G.beginPath(); G.ellipse(0, -1, 7 + Math.sin(t2 * 4) * 1.5, 2.5, 0, 0, 7); G.stroke(); if (v.rise >= 1) { G.fillStyle = '#ffd040'; G.fillRect(-3, -3, 2, 1); G.fillRect(2, -3, 2, 1); } } else if (e.type === 'satan') { const rw = 34 + Math.sin(Game.time * 9) * 2; G.fillStyle = '#c8300a'; ell(0, 0, rw, rw * 0.32); G.fillStyle = '#ff8a2a'; ell(0, -1, rw * 0.78, rw * 0.22); G.fillStyle = '#ffe080'; ell(0, -1, rw * 0.4, rw * 0.1); } else { const rw = v.emerge ? 26 : 8; G.fillStyle = '#3e2e1e'; ell(0, 0, rw, rw * 0.3); G.fillStyle = '#5a4632'; ell(0, -1, rw * 0.8, rw * 0.22); } }
   G.globalAlpha = 1; G.restore();
@@ -5634,7 +5773,7 @@ function drawHauntFx(camX, camY, vw, vh) {
 }
 
 // floating pixel-font role labels above Craftsman / Merchant NPCs
-const NPC_LABEL = { craftsman: { t: 'Craftsman', c: '#ffcf6a' }, merchant: { t: 'Merchant', c: '#a8f0a0' }, angelcraft: { t: 'Angel Craftsman', c: '#fff0a0' }, soulmerchant: { t: 'Soul Merchant', c: '#d8bcff' } };
+const NPC_LABEL = { trader: { t: 'Wandering Trader', c: '#8af0e0' }, craftsman: { t: 'Craftsman', c: '#ffcf6a' }, merchant: { t: 'Merchant', c: '#a8f0a0' }, angelcraft: { t: 'Angel Craftsman', c: '#fff0a0' }, soulmerchant: { t: 'Soul Merchant', c: '#d8bcff' } };
 function drawNpcLabel(ctx, x, y, lb) {
   ctx.save(); ctx.font = 'bold 12px "Pixelify Sans", "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = Math.ceil(ctx.measureText(lb.t).width) + 12, h = 16, x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
@@ -5728,6 +5867,7 @@ const UI = {
       else if (a === 'sell1' || a === 'sellall') { sellRes(v, a === 'sellall'); UI.openShop(UI.shopNpc); }
       else if (a === 'tab') { UI.shopTab = v; UI.openShop(UI.shopNpc); }
       else if (a === 'soulbuy' || a === 'soulbuy5') { soulBuy(+v, a === 'soulbuy5' ? 5 : 1); UI.openSoulShop(UI.shopNpc); }
+      else if (a === 'wtbuy') { traderBuy(+v); UI.openTraderShop(UI.shopNpc); }
       else if (a === 'track') { Game.tracked = v; SFX.play('ui'); UI.openPanel('quests'); }
       else if (a === 'potion') { usePotion(); UI.openPanel('bag'); }
       else if (a === 'menu') UI.menuAction(v);
@@ -5804,6 +5944,7 @@ const UI = {
       for (const st of Game.world.structs) { if (!structVisible(st)) continue; const [x, y] = toM(st.tx + 0.5, st.ty + 0.5); if (x < -6 || y < -6 || x > c.width + 6 || y > c.height + 6) continue; g.fillStyle = structMapCol(st); g.strokeStyle = '#000'; g.lineWidth = dpr; g.beginPath(); g.moveTo(x, y - 4 * dpr); g.lineTo(x + 4 * dpr, y); g.lineTo(x, y + 4 * dpr); g.lineTo(x - 4 * dpr, y); g.closePath(); g.fill(); g.stroke(); }
       for (const cv of Game.world.caves) { if (cv.kind || !Game.knownCaves[cv.id]) continue; const [x, y] = toM(cv.tx + 0.5, cv.ty + 0.5); g.fillStyle = cv.boss ? (Game.cleared[cv.id] ? '#7cff8a' : '#ff4a4a') : '#e8c070'; g.strokeStyle = '#000'; g.lineWidth = dpr; g.beginPath(); g.arc(x, y, (cv.boss ? 3 : 2.2) * dpr, 0, 7); g.fill(); g.stroke(); }
       const qid = trackedQuest(); const tp = qid && questTargetPos(qid);
+      traderMini(g, toM, dpr, c.width, c.height);
       if (tp) { let [x, y] = toM(tp.x / 16, tp.y / 16); x = clamp(x, 4 * dpr, c.width - 4 * dpr); y = clamp(y, 4 * dpr, c.height - 4 * dpr); star(g, x, y, 5 * dpr, dpr); }
     } else {
       const C = Game.cave; g.drawImage(C.img, sx, sy, span, span, 0, 0, c.width, c.height); g.fillStyle = '#0b0a12';
@@ -5849,15 +5990,15 @@ const UI = {
       html += `<div class="stats"><div><b>Level</b> ${p.level} <span class="muted">(${p.xp}/${need} XP)</span></div><div><b>Health</b> ${Math.ceil(p.hp)} / ${pMaxHp(p)}</div><div><b>Attack</b> ${pAtk(p)}</div><div><b>Defense</b> ${pDef(p)}</div><div><b>Gold</b> ${ico('gold', 'ico s')} ${p.gold}</div>${hellPlusStatHtml()}<div><b>Monsters defeated</b> ${Game.kills}</div></div>`;
       const gear = (k, label) => { const t = p[k]; return `<div class="gearrow"><span class="slotf">${t >= 0 ? ico(iconFor(k, t)) : '–'}</span><div><b>${label}</b><br>${t >= 0 ? toolName(k, t) + (k === 'sword' ? ` (+${SWORDS[t].atk} attack)` : k === 'armor' ? ` (+${ARMORS[t].def} defense)` : ` (power: ${GEAR[k][t].pow})`) : '<span class="muted">none</span>'}</div></div>`; };
       html += '<h3>Gear</h3><div class="gear">' + gear('sword', 'Sword') + gear('axe', 'Axe') + gear('pick', 'Pickaxe') + gear('armor', 'Armor') + '</div>' + hellPlusBagHtml();
-      const sp = Object.keys(SPECIALS).filter(k => Game.specials[k]); html += `<h3>Special items</h3>` + (sp.length || p.hearts ? '<div class="gear">' + sp.map(k => `<div class="gearrow"><span class="slotf">${ico('sp_' + k)}</span><div><b>${SPECIALS[k].n}</b><br><span class="muted">${SPECIALS[k].desc}</span></div></div>`).join('') + (p.hearts ? `<div class="gearrow"><span class="slotf">${ico('heart')}</span><div><b>Heart Crystal ×${p.hearts}</b><br><span class="muted">+${p.hearts * 20} max health</span></div></div>` : '') + '</div>' : '<p class="muted small">None yet. Craftsmen make these (Lantern, Compass, Lava Boots...).</p>');
+      const sp = Object.keys(SPECIALS).filter(k => Game.specials[k]); html += `<h3>Special items</h3>` + (sp.length || p.hearts ? '<div class="gear">' + sp.map(k => `<div class="gearrow"><span class="slotf">${ico('sp_' + k)}</span><div><b>${SPECIALS[k].n}</b><br><span class="muted">${SPECIALS[k].desc}</span></div></div>`).join('') + (p.hearts ? `<div class="gearrow"><span class="slotf">${ico('heart')}</span><div><b>Heart Crystal ×${p.hearts}</b><br><span class="muted">+${p.hearts * 20} max health</span></div></div>` : '') + '</div>' : '<p class="muted small">None yet. Craftsmen make these (Lantern, Compass, Lava Boots...), and Wandering Traders sell rare ones for ore and gems.</p>');
       html += `<h3>Supplies</h3><div class="items"><button class="item pbtn" data-a="potion">${ico('potion')} Potion ×${p.potions} <span class="muted small">(drink)</span></button><div class="item inset">${ico('torch')} Torch ×${p.torches}</div></div>`;
       const keys = RES_ORDER.filter(k => Game.inv[k] > 0); html += '<h3>Materials</h3>' + (keys.length ? '<div class="resgrid">' + keys.map(k => `<div class="res inset">${ico('r_' + k)}<span>${RES[k].n}</span><b>${Game.inv[k]}</b></div>`).join('') + '</div>' : '<p class="muted small">Chop wood, mine ore, and gather flowers and mushrooms!</p>');
-    } else if (kind === 'map') { title = iconImg('ui_map', 26) + (Game.mode === 'over' ? 'World map' : esc(Game.cave.cave.name)); html = '<canvas id="bigmap"></canvas>' + (Game.mode !== 'over' ? (inHell() ? '<p class="muted small center">🟢 return portal · 🟣 Land of the Lost Souls, once you have walked there · 😇 Angel Village · 😈 Satan\'s throne · ⛏️ hell cave · 🟣 Soul Merchant · 🟧 lava · black = unexplored</p>' : '') : '<p class="muted small center">💀 ancient cave · 🟡 cave · 🟥 village · ⛺ bandit camp · 🏛️ ancient temple · 👻 cursed village · 🗿 Earth Dungeon · ⭐ quest target</p>'); }
+    } else if (kind === 'map') { title = iconImg('ui_map', 26) + (Game.mode === 'over' ? 'World map' : esc(Game.cave.cave.name)); html = '<canvas id="bigmap"></canvas>' + (Game.mode !== 'over' ? (inHell() ? '<p class="muted small center">🟢 return portal · 🟣 Land of the Lost Souls, once you have walked there · 😇 Angel Village · 😈 Satan\'s throne · ⛏️ hell cave · 🟣 Soul Merchant · 🟧 lava · black = unexplored</p>' : '') : '<p class="muted small center">💀 ancient cave · 🟡 cave · 🟥 village · ⛺ bandit camp · 🏛️ ancient temple · 👻 cursed village · 🗿 Earth Dungeon · 🔵 Wandering Trader' + (Game.specials.wt_map ? ' · 💰 treasure chest' : '') + ' · ⭐ quest target</p>'); }
     else if (kind === 'menu') {
       title = iconImg('ui_gear', 26) + 'Menu';
       const who = window.DAAccount && window.__DA_USER ? `<p class="muted small center">Signed in as <b class="gold">${esc(window.__DA_USER)}</b></p>${window.__DA_OFFLINE ? '<p class="muted small center">Offline</p>' : ''}` : '';
       const out = window.DAAccount && window.__DA_USER ? '<button class="pbtn" data-a="menu" data-v="logout">Log out</button>' : '';
-      html = `<div class="menu">${who}<button class="pbtn gold" data-a="menu" data-v="save">Save</button><button class="pbtn" data-a="menu" data-v="sound">${SFX.on ? 'Sound: on' : 'Sound: off'}</button><button class="pbtn" data-a="menu" data-v="help">How to play?</button><button class="pbtn" data-a="menu" data-v="title">Back to title</button>${out}</div><p class="muted small center">The game also saves on its own, in this browser. World code: ${Game.world.seed}</p>`;
+      html = `<div class="menu">${who}<button class="pbtn gold" data-a="menu" data-v="save">Save</button><button class="pbtn" data-a="menu" data-v="sound">${SFX.on ? 'Sound: on' : 'Sound: off'}</button><button class="pbtn" data-a="menu" data-v="help">How to play?</button><button class="pbtn" data-a="menu" data-v="title">Back to title</button>${out}</div><p class="muted small center">The game also saves on its own, in this browser. This is <b>World ${SAVE_SLOT}</b> of 5 · World code: ${Game.world.seed}</p>`;
     }
     else if (kind === 'help') { title = iconImg('ui_quest', 26) + 'How to play?'; html = HELP_HTML; }
     this.showPanel(kind, title, html); if (kind === 'map') this.drawBigMap();
@@ -5886,7 +6027,7 @@ const UI = {
       });
     } else {
       const keys = RES_ORDER.filter(k => Game.inv[k] > 0 && RES[k].price > 0);
-      html += keys.length ? keys.map(k => `<div class="shopitem inset"><span class="rimg slotf">${ico('r_' + k)}</span><div class="rinfo"><div class="qt">${RES[k].n} ×${Game.inv[k]}</div><div class="qd">${RES[k].price} gold each</div></div><div class="btn2"><button class="pbtn" data-a="sell1" data-v="${k}">Sell 1</button><button class="pbtn gold" data-a="sellall" data-v="${k}">All: +${RES[k].price * Game.inv[k]}</button></div></div>`).join('') : '<p class="muted">You have nothing to sell. Mine ore and chop wood!</p>';
+      html += keys.length ? keys.map(k => `<div class="shopitem inset"><span class="rimg slotf">${ico('r_' + k)}</span><div class="rinfo"><div class="qt">${RES[k].n} ×${Game.inv[k]}</div><div class="qd">${Math.round(RES[k].price * sellMul() * 100) / 100} gold each</div></div><div class="btn2"><button class="pbtn" data-a="sell1" data-v="${k}">Sell 1</button><button class="pbtn gold" data-a="sellall" data-v="${k}">All: +${sellValue(k, Game.inv[k])}</button></div></div>`).join('') : '<p class="muted">You have nothing to sell. Mine ore and chop wood!</p>';
       html += '<p class="muted small">Tip: the Craftsman makes tools for free if you keep the materials!</p>';
     }
     this.showPanel('shop', iconImg('ui_cart', 26) + esc(n.name) + "'s shop", html);
@@ -5907,6 +6048,7 @@ const UI = {
       for (const cv of Game.world.caves) { if (cv.kind || !Game.knownCaves[cv.id]) continue; const x = (cv.tx + .5) * s, y = (cv.ty + .5) * s; g.strokeStyle = '#000'; g.lineWidth = 2 * dpr; if (cv.boss) { g.font = `${Math.round(13 * dpr)}px sans-serif`; g.fillText(Game.cleared[cv.id] ? '✅' : '💀', x, y + 5 * dpr); g.font = `bold ${Math.round(10 * dpr)}px "Pixelify Sans", monospace`; g.lineWidth = 3 * dpr; g.strokeText(cv.name, x, y - 9 * dpr); g.fillStyle = '#ffb0b0'; g.fillText(cv.name, x, y - 9 * dpr); } else { g.fillStyle = '#e8c070'; g.beginPath(); g.arc(x, y, 3 * dpr, 0, 7); g.fill(); g.stroke(); } }
       g.font = `bold ${Math.round(11 * dpr)}px "Pixelify Sans", monospace`;
       for (const v of Game.world.villages) { const x = v.cx * s, y = v.cy * s; g.fillStyle = '#c84a3a'; g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.fillRect(x - 4 * dpr, y - 4 * dpr, 8 * dpr, 8 * dpr); g.strokeRect(x - 4 * dpr, y - 4 * dpr, 8 * dpr, 8 * dpr); g.strokeStyle = '#000'; g.lineWidth = 3 * dpr; g.strokeText(v.name, x, y - 7 * dpr); g.fillStyle = '#ffe9a0'; g.fillText(v.name, x, y - 7 * dpr); }
+      traderBigMap(g, s, dpr);
       const qid = trackedQuest(); const tp = qid && questTargetPos(qid); if (tp) star(g, tp.x / 16 * s, tp.y / 16 * s, 7 * dpr, dpr);
       const p = Game.p; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(p.x / 16 * s, p.y / 16 * s, 4 * dpr, 0, 7); g.fill(); g.stroke();
     } else {
@@ -5957,6 +6099,25 @@ UI.openSoulShop = function (n) {
   if (bal < SOUL_SHOP[0].p) html += '<p class="muted small">Not enough souls. Defeat demons, hellhounds, and the rest in Hell!</p>';
   this.showPanel('shop', iconImg('soul', 26) + esc(n.name) + ' – Soul Merchant', html);
 };
+UI.openTraderShop = function (n) {
+  this.shopNpc = n;
+  let html = `<p class="muted">${esc(n.name)} travels the lands with rare things that no village shop sells. No gold here — only ore and gems!</p>`;
+  html += `<div class="soulbal inset wtbal">${TRADER_GEMS.map(k => `<span class="ing ${haveItem(k) ? 'ok' : 'no'}">${ico('r_' + k, 'ico s')}${RES[k].n} ${haveItem(k)}</span>`).join('')}</div>`;
+  WANDER_SHOP.forEach((it, i) => {
+    const sp = SPECIALS[it.id], own = !!Game.specials[it.id], ok = canCraft(it);
+    html += `<div class="shopitem inset ${own || ok ? '' : 'poor'}"><span class="rimg slotf">${ico('sp_' + it.id)}</span><div class="rinfo"><div class="qt">${esc(sp.n)}${it.again ? ' <span class="pill">can buy again</span>' : ''}</div><div class="qd">${sp.desc}</div><div class="ings">${ingHtml(it.need)}</div></div><div class="btn2"><button class="pbtn ${own ? '' : ok ? 'gold' : 'off'}" data-a="wtbuy" data-v="${i}" ${own || !ok ? 'disabled' : ''}>${own ? '✓ Owned' : 'Trade'}</button></div></div>`;
+  });
+  html += '<p class="muted small">Iron and gold come from the caves; emeralds, sapphires, diamonds, and rubies hide deeper down. Traders move on after a while, and new ones show up somewhere else in the world.</p>';
+  this.showPanel('shop', iconImg('ui_trader', 26) + esc(n.name) + ' – Wandering Trader', html);
+};
+function traderMini(g, toM, dpr, W, H) {
+  if (Game.specials.wt_map) for (const ch of Game.world.chests) { if (Game.opened['ow:' + ch.i]) continue; const [x, y] = toM(ch.x + 0.5, ch.y + 0.5); if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue; g.fillStyle = '#ffd040'; g.strokeStyle = '#000'; g.lineWidth = dpr; g.fillRect(x - 2 * dpr, y - 1.5 * dpr, 4 * dpr, 3 * dpr); g.strokeRect(x - 2 * dpr, y - 1.5 * dpr, 4 * dpr, 3 * dpr); }
+  for (const n of tradersNow()) { const [x, y] = toM(n.x / 16, n.y / 16); if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue; g.fillStyle = '#5ae0d0'; g.strokeStyle = '#000'; g.lineWidth = dpr; g.beginPath(); g.arc(x, y, 3 * dpr, 0, 7); g.fill(); g.stroke(); }
+}
+function traderBigMap(g, s, dpr) {
+  if (Game.specials.wt_map) { g.font = `${Math.round(11 * dpr)}px sans-serif`; g.textAlign = 'center'; for (const ch of Game.world.chests) { if (Game.opened['ow:' + ch.i]) continue; g.fillText('💰', (ch.x + .5) * s, (ch.y + .5) * s + 4 * dpr); } }
+  for (const n of tradersNow()) { if (!n.seen) continue; const x = n.x / 16 * s, y = n.y / 16 * s; g.fillStyle = '#5ae0d0'; g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(x, y, 5 * dpr, 0, 7); g.fill(); g.stroke(); g.font = `bold ${Math.round(9 * dpr)}px "Pixelify Sans", monospace`; g.textAlign = 'center'; g.lineWidth = 3 * dpr; g.strokeStyle = '#000'; g.strokeText('Trader ' + n.name, x, y + 16 * dpr); g.fillStyle = '#b0fff0'; g.fillText('Trader ' + n.name, x, y + 16 * dpr); }
+}
 UI.showFireSetReward = function () {
   const rows = FIRE_SET.map(f => `<div class="gearrow"><span class="slotf">${ico('ft_' + f.k)}</span><div><b>${f.n}</b><br><span class="muted">+${f.def} defense</span></div></div>`).join('');
   const html = `<p class="center"><b class="gold">Reward for defeating Satan — granted only once!</b></p><div class="gear">${rows}</div><p class="muted">Total <b>+${ARMORS[FT_ARMOR].def} defense</b> — the strongest armor in the game. Set bonus: <b>Fireproof</b> — lava and fire do not burn you.</p><p class="muted small">You are already wearing the set. You can also see it in your Bag. A portal to the surface opened in the middle of the throne room.</p><div class="menu"><button class="pbtn gold" data-a="menu" data-v="close">🔥 I will wear it!</button></div>`;
@@ -6059,9 +6220,9 @@ UI.openShop = function (n) {
         <button class="pbtn ${ok ? 'gold' : 'off'} big" data-a="gall">${ico('goldset', 'ico s')} Buy the whole set</button></div>`;
     } else html += `<div class="gsbundle inset done">👑 <b>The full gold set is yours!</b> ${worn ? 'You are wearing it — keep collecting gold!' : ''}</div>`;
   } else {
-    const keys = RES_ORDER.filter(k => Game.inv[k] > 0 && RES[k].price > 0); const total = keys.reduce((s, k) => s + RES[k].price * Game.inv[k], 0);
-    html += `<div class="sellsum inset">${ico('gold', 'ico')}<span>Your sellable materials are worth <b class="gold">${total}</b> gold in all</span></div>`;
-    html += keys.length ? '<div class="mgrid">' + keys.map(k => `<div class="mitem inset"><span class="rimg slotf">${ico('r_' + k)}</span><div class="rinfo"><div class="qt">${RES[k].n} <span class="muted">×${Game.inv[k]}</span></div><div class="mstat">${ico('gold', 'ico s')} ${RES[k].price} gold each</div></div><div class="mbuy two"><button class="pbtn" data-a="sell1" data-v="${k}">Sell 1</button><button class="pbtn gold" data-a="sellall" data-v="${k}">All: +${RES[k].price * Game.inv[k]}</button></div></div>`).join('') + '</div>'
+    const keys = RES_ORDER.filter(k => Game.inv[k] > 0 && RES[k].price > 0); const total = keys.reduce((s, k) => s + sellValue(k, Game.inv[k]), 0); const seal = sellMul() > 1;
+    html += `<div class="sellsum inset">${ico('gold', 'ico')}<span>Your sellable materials are worth <b class="gold">${total}</b> gold in all${seal ? ` <span class="pill">${ico('sp_wt_seal', 'ico s')} Merchant's Seal +25%</span>` : ''}</span></div>`;
+    html += keys.length ? '<div class="mgrid">' + keys.map(k => `<div class="mitem inset"><span class="rimg slotf">${ico('r_' + k)}</span><div class="rinfo"><div class="qt">${RES[k].n} <span class="muted">×${Game.inv[k]}</span></div><div class="mstat">${ico('gold', 'ico s')} ${seal ? Math.round(RES[k].price * sellMul() * 100) / 100 : RES[k].price} gold each</div></div><div class="mbuy two"><button class="pbtn" data-a="sell1" data-v="${k}">Sell 1</button><button class="pbtn gold" data-a="sellall" data-v="${k}">All: +${sellValue(k, Game.inv[k])}</button></div></div>`).join('') + '</div>'
       : '<p class="muted center">You have nothing to sell. Mine ore and chop wood!</p>';
     html += '<p class="muted small">Tip: the Craftsman makes tools from your materials for free — it is worth keeping what you need!</p>';
   }
@@ -6517,11 +6678,18 @@ function showTitle() {
   Game.state = 'title'; document.body.classList.add('intitle'); ['death', 'dialog', 'panel', 'tut', 'tutDone'].forEach(id => $(id).classList.add('hidden')); UI.hideBoss();
   const ban = $('banner'); if (ban) ban.classList.remove('show');
   Game.mode = 'over'; Game.cave = null; Game.enemies = []; Game.shots = []; Game.pickups = []; Game.p = null;
-  const save = loadSave(); $('btnContinue').classList.toggle('hidden', !save);
-  $('saveInfo').textContent = save ? `Saved hero: level ${save.p.level} · ${save.p.gold} gold · ${(save.inv && save.inv.szilank) || 0}/5 shards` : '';
-  $('btnNew').textContent = save ? 'New world' : 'Start adventure'; $('btnNew').classList.toggle('gold', !save); $('title').classList.remove('hidden');
+  titleSlotInfo(); $('title').classList.remove('hidden');
   try { TitleMenu.setSel(0, false); } catch (e) {}
 }
+function titleSlotInfo() {
+  const all = allSlots(), save = all[SAVE_SLOT - 1];
+  $('slotRow').innerHTML = all.map((s, k) => `<button type="button" class="pbtn slotb ${k + 1 === SAVE_SLOT ? 'on' : ''} ${s ? '' : 'empty'}" data-slot="${k + 1}" aria-pressed="${k + 1 === SAVE_SLOT}"><b>World ${k + 1}</b><span>${s ? 'Lv ' + s.p.level : 'Empty'}</span></button>`).join('');
+  $('btnContinue').classList.toggle('hidden', !save);
+  $('saveInfo').textContent = save ? `World ${SAVE_SLOT} · level ${save.p.level} · ${save.p.gold} gold · ${(save.inv && save.inv.szilank) || 0}/5 shards` : `World ${SAVE_SLOT} is empty — start a new adventure here!`;
+  $('btnNew').textContent = save ? 'New world' : 'Start adventure'; $('btnNew').classList.toggle('gold', !save);
+  $('confirmTxt').textContent = `Start a new World ${SAVE_SLOT}? The adventure saved in World ${SAVE_SLOT} will be erased. Your other worlds stay safe.`;
+}
+function pickSlot(i) { if (Game.state !== 'title') return; setSlot(i); $('confirmNew').classList.remove('show'); try { SFX.init(); SFX.play('ui'); } catch (e) {} titleSlotInfo(); try { TitleMenu.setSel(0, false); } catch (e) {} }
 function newWorld() { Game.world = genWorld((Math.random() * 1e9) | 0); spawnNpcs(); Game.worldDirty = false; }
 function boot() {
   Game.cv = $('cv'); Game.ctx = Game.cv.getContext('2d'); Game.lc = mkCanvas(8, 8); Game.lctx = Game.lc.getContext('2d');
@@ -6531,7 +6699,8 @@ function boot() {
   if (save) { try { Game.world = genWorld(save.seed, save.ws || WORLD_SIZE_OLD); spawnNpcs(); Game.worldDirty = false; } catch (e) { console.error(e); newWorld(); } } else newWorld();
   Game.explored = new Uint8Array(Game.world.w * Game.world.h);
   const begin = (s) => { $('title').classList.add('hidden'); $('confirmNew').classList.remove('show'); startGame(s); Game.worldDirty = true; };
-  const fresh = () => { const sv = loadSave(); storeDel(SAVE_KEY); $('confirmNew').classList.remove('show'); if (!DATutorial.isDone()) { beginTutorial({ replay: false }); return; } if (Game.worldDirty || (sv && Game.world.seed === sv.seed)) newWorld(); begin(null); };
+  const fresh = () => { const sv = loadSave(); storeDel(SAVE_KEY); $('confirmNew').classList.remove('show'); if (!DATutorial.isDone()) { beginTutorial({ replay: false }); return; } if (Game.worldDirty || (sv && Game.world.seed === sv.seed) || allSlots().some(o => o && o.seed === Game.world.seed)) newWorld(); begin(null); };
+  $('slotRow').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) pickSlot(+b.dataset.slot); });
   $('btnNew').addEventListener('click', () => { SFX.init(); SFX.play('ui'); if (loadSave() && !$('confirmNew').classList.contains('show')) { $('confirmNew').classList.add('show'); return; } fresh(); });
   $('btnYes').addEventListener('click', () => { SFX.init(); fresh(); });
   $('btnNo').addEventListener('click', () => $('confirmNew').classList.remove('show'));
@@ -6545,7 +6714,7 @@ function boot() {
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('touchmove', e => { if (!e.target.closest('#panelBody') && !e.target.closest('#titleHelp') && !e.target.closest('#skinGrid') && !e.target.closest('#skinStage') && !e.target.closest('#dlgText')) e.preventDefault(); }, { passive: false });
   TitleMenu.init(); SkinMenu.init(); DATutorial.bind(); AccountGate.bind(); window.__G = Game;
-  const goPlay = () => { if (!loadSave() && !DATutorial.isDone()) beginTutorial({ replay: false }); else showTitle(); };
+  const goPlay = () => { if (!allSlots().some(Boolean) && !DATutorial.isDone()) beginTutorial({ replay: false }); else showTitle(); };
   AccountGate.continuePlay = goPlay;
   if (window.DAAccount) AccountGate.enter(); else goPlay();
   requestAnimationFrame(t => { lastT = t; frame(t); });
@@ -6577,7 +6746,8 @@ const TitleMenu = {
   key(e) {
     if (!this.open()) return;
     const k = e.code, it = this.items();
-    if (['ArrowDown', 'KeyS', 'ArrowRight', 'Tab'].includes(k) && !(k === 'Tab' && e.shiftKey)) { if (k === 'ArrowRight' && !$('confirmNew').classList.contains('show')) return; this.setSel(this.sel + 1); try { SFX.init(); SFX.play('ui'); } catch (x) {} }
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && !$('confirmNew').classList.contains('show')) pickSlot(SAVE_SLOT + (k === 'ArrowRight' ? 1 : -1));
+    else if (['ArrowDown', 'KeyS', 'ArrowRight', 'Tab'].includes(k) && !(k === 'Tab' && e.shiftKey)) { if (k === 'ArrowRight' && !$('confirmNew').classList.contains('show')) return; this.setSel(this.sel + 1); try { SFX.init(); SFX.play('ui'); } catch (x) {} }
     else if (['ArrowUp', 'KeyW', 'ArrowLeft'].includes(k) || (k === 'Tab' && e.shiftKey)) { if (k === 'ArrowLeft' && !$('confirmNew').classList.contains('show')) return; this.setSel(this.sel - 1); try { SFX.init(); SFX.play('ui'); } catch (x) {} }
     else if (k === 'Enter' || k === 'NumpadEnter' || k === 'Space') { const b = it[this.sel]; if (b) { if (!e.repeat) b.click(); } }
     else if (k === 'Escape') { if ($('confirmNew').classList.contains('show')) $('btnNo').click(); else if (!$('titleHelp').classList.contains('hidden')) $('btnHelp').click(); }
